@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <title>Halflife caffeine tracker</title>
-<meta name="claude:search" content="A caffeine tracker web app with four tabs: Now, Chart, History and Settings. You log coffees, teas and energy drinks, and an animated glass beaker fills to show how much caffeine is still in your body, using a half-life decay curve. It shows when you will be under your sleep threshold and the latest time for another cup before bed. Styled like an iPhone app with a segmented control and grouped lists, and the beaker liquid can tilt with the phone's motion sensor.">
+<meta name="claude:search" content="A caffeine tracker web app with four tabs: Now, Chart, History and Settings. You log coffees, teas and energy drinks, and an animated glass beaker fills to show how much caffeine is still in your body, using a half-life decay curve. It shows when you will be under your sleep threshold and the latest time for another cup before bed. Styled like an iPhone app with a segmented control and grouped lists, and the beaker liquid tilts with the phone's motion sensor, can spill over the rim if tilted too far, then refills.">
 <style>
 /* Layout idea: iOS-style large title, a sticky segmented control with four tabs, and inset grouped lists inside each tab. */
 :root{
@@ -104,9 +104,6 @@ input[type=range]{width:100%;accent-color:var(--accent);min-height:32px}
 .beaker .tick{stroke:var(--muted);stroke-width:1.5;opacity:.7}
 .beaker text{font:500 8px var(--font);fill:var(--muted)}
 .liquid-g{transition:transform 1.5s cubic-bezier(.25,.8,.25,1)}
-.wave{animation:wave 2.6s linear infinite}
-.wave2{animation:wave 4.1s linear infinite reverse}
-@keyframes wave{to{transform:translateX(-60px)}}
 .float-mg{position:absolute;left:0;top:-6px;font:600 20px var(--font-round);color:var(--caf-ink);pointer-events:none}
 .fact{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:.5px solid var(--line)}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--muted);flex:none}
@@ -163,7 +160,7 @@ details.more[open] summary::after{transform:rotate(90deg)}
   .beaker{width:108px}
   .edit-grid{grid-template-columns:minmax(0,1fr)}
 }
-@media (prefers-reduced-motion:reduce){.wave,.wave2{animation:none}.liquid-g{transition:none}}
+@media (prefers-reduced-motion:reduce){.liquid-g{transition:none}}
 @media (prefers-reduced-motion:no-preference){
   .panel:not([hidden]){animation:fadein .22s ease}
   .meter>div{transition:width .4s ease}
@@ -210,8 +207,8 @@ details.more[open] summary::after{transform:rotate(90deg)}
               <path class="glass-fill" d="M22 10 V112 Q22 148 60 148 Q98 148 98 112 V10 Z"/>
               <g clip-path="url(#glass-clip)">
                 <g id="liquid" class="liquid-g" style="transform:translateY(150px)"><g id="tilt-g">
-                  <g class="wave2"><path d="M-60 8 q15 -7 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 V220 H-60 Z" fill="var(--caf)" opacity=".45"/></g>
-                  <g class="wave"><path d="M-60 6 q15 -7 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 V220 H-60 Z" fill="url(#liq)"/></g>
+                  <g class="wave2" id="wv2"><path d="M-60 8 q15 -7 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 V220 H-60 Z" fill="var(--caf)" opacity=".45"/></g>
+                  <g class="wave" id="wv1"><path d="M-60 6 q15 -7 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 V220 H-60 Z" fill="url(#liq)"/></g>
                   <g id="bubbles"></g></g>
                 </g>
               </g>
@@ -409,8 +406,12 @@ details.more[open] summary::after{transform:rotate(90deg)}
     }
     $('ticks').innerHTML=h;
   }
+  var lastLevel=null, spill={draining:false,armed:true,until:0};
   function updateBeaker(cur,thr,delay){
+    if(spill.draining)return;
     var liq=$('liquid');
+    if(lastLevel!==null&&Math.abs(cur-lastLevel)>1)setTimeout(function(){excite(1.2)},delay+200);
+    lastLevel=cur;
     liq.style.transitionDelay=delay+'ms';
     liq.style.transform='translateY('+yFor(cur)+'px)';
     var y=yFor(thr);
@@ -431,11 +432,11 @@ details.more[open] summary::after{transform:rotate(90deg)}
     rafId=requestAnimationFrame(step);
   }
   var SVGNS='http://www.w3.org/2000/svg';
-  function pour(mg){
+  function pour(mg,quiet){
     if(!Element.prototype.animate)return;
     var n=Math.max(3,Math.min(8,Math.ceil(mg/20))), g=$('drops');
     var surface=yFor(levelAt(Date.now())), dist=Math.max(30,surface+18);
-    floatLabel(mg);
+    if(!quiet)floatLabel(mg);
     for(var i=0;i<n;i++){(function(i){
       var cx=53+Math.random()*14;
       var c=document.createElementNS(SVGNS,'circle');
@@ -443,7 +444,7 @@ details.more[open] summary::after{transform:rotate(90deg)}
       c.setAttribute('fill','var(--caf)');c.setAttribute('stroke','var(--surface)');c.setAttribute('stroke-width','1.5');c.style.opacity='0';
       g.appendChild(c);
       var a=c.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY('+dist+'px)',opacity:1}],{duration:650,delay:i*140,easing:'cubic-bezier(.5,0,1,.6)',fill:'both'});
-      a.onfinish=function(){c.remove();ripple(cx,surface);if(i===n-1)bubbles(surface)};
+      a.onfinish=function(){c.remove();ripple(cx,surface);excite(1.8);if(i===n-1)bubbles(surface)};
     })(i)}
   }
   function ripple(cx,y){
@@ -475,14 +476,85 @@ details.more[open] summary::after{transform:rotate(90deg)}
   }
 
   /* tilt: the liquid surface stays level while the glass turns with the phone */
-  var tilt={on:false,target:0,cur:0,raf:0,sgn:0,got:false,timer:0};
-  function tiltFrame(){
-    tilt.cur+=(tilt.target-tilt.cur)*0.14;
-    if(Math.abs(tilt.target-tilt.cur)<0.05)tilt.cur=tilt.target;
-    $('tilt-g').setAttribute('transform','rotate('+(-tilt.cur).toFixed(2)+' 60 0)');
-    tilt.raf=(tilt.cur===tilt.target)?0:requestAnimationFrame(tiltFrame);
+  /* The surface is perfectly still at rest. A damped spring swings it past level and back when the phone
+     turns, and ripples (amplitude A) appear only when the liquid is disturbed, then die away. */
+  var tilt={on:false,target:0,cur:0,vel:0,A:0,ph:0,last:0,raf:0,sgn:0,pax:null,got:false,timer:0};
+  function waveD(y0,A){
+    var d='M-60 '+y0+' q15 '+(-2*A).toFixed(2)+' 30 0';
+    for(var i=0;i<8;i++)d+=' t30 0';
+    return d+' V220 H-60 Z';
   }
-  function tiltKick(){if(!tilt.raf)tilt.raf=requestAnimationFrame(tiltFrame)}
+  function paintLiquid(){
+    var v1=$('wv1'), v2=$('wv2');
+    v1.firstElementChild.setAttribute('d',waveD(6,tilt.A));
+    v2.firstElementChild.setAttribute('d',waveD(8,tilt.A*0.7));
+    v1.setAttribute('transform','translate('+(-(tilt.ph%60)).toFixed(2)+' 0)');
+    v2.setAttribute('transform','translate('+(-60+((tilt.ph*0.7)%60)).toFixed(2)+' 0)');
+    $('tilt-g').setAttribute('transform','rotate('+(-tilt.cur).toFixed(2)+' 60 0)');
+  }
+  function liquidStep(ts){
+    var dt=tilt.last?Math.min(0.032,(ts-tilt.last)/1000):0.016;
+    tilt.last=ts;
+    var k=60, c=reduce?18:7;
+    tilt.vel+=(k*(tilt.target-tilt.cur)-c*tilt.vel)*dt;
+    tilt.vel=Math.max(-400,Math.min(400,tilt.vel));
+    tilt.cur+=tilt.vel*dt;
+    var want=reduce?0:Math.min(4,Math.abs(tilt.vel)*0.05);
+    tilt.A+=(want>tilt.A?0.25:Math.min(1,dt*1.6))*(want-tilt.A);
+    tilt.ph+=dt*(10+tilt.A*25);
+    var active=Math.abs(tilt.target-tilt.cur)>0.02||Math.abs(tilt.vel)>0.2||tilt.A>0.02;
+    if(!active){tilt.cur=tilt.target;tilt.vel=0;tilt.A=0;tilt.raf=0;tilt.last=0}
+    paintLiquid();
+    checkSpill();
+    if(active)tilt.raf=requestAnimationFrame(liquidStep);
+  }
+  function liquidKick(){if(!tilt.raf){tilt.last=0;tilt.raf=requestAnimationFrame(liquidStep)}}
+  function excite(a){if(reduce)return;tilt.A=Math.max(tilt.A,a);liquidKick()}
+
+  /* Spill: when the high side of the surface reaches the rim, liquid pours out over the low side, the glass
+     drains, then it refills with the same drops and rising liquid as logging a drink. Your caffeine data is
+     never changed by this. */
+  function checkSpill(){
+    if(reduce||spill.draining||lastLevel===null||lastLevel<5)return;
+    var ys=yFor(lastLevel), lim=Math.atan((ys-10)/38)*180/Math.PI, a=Math.abs(tilt.cur);
+    if(!spill.armed){
+      if(a<lim*0.5&&Date.now()>spill.until)spill.armed=true;
+      return;
+    }
+    if(a>lim)triggerSpill(tilt.cur>0?1:-1);
+  }
+  function spillDrops(dir){
+    if(!Element.prototype.animate)return;
+    var g=$('drops'), x0=60+dir*40, y0=8, n=16;
+    for(var i=0;i<n;i++){(function(i){
+      var c=document.createElementNS(SVGNS,'circle');
+      c.setAttribute('cx',x0);c.setAttribute('cy',y0);c.setAttribute('r',3+Math.random()*3.5);
+      c.setAttribute('fill','var(--caf)');c.style.opacity='0';
+      g.appendChild(c);
+      var vx=dir*(40+Math.random()*70), vy=-20+Math.random()*30, T=0.9+Math.random()*0.3, G=520, kf=[];
+      for(var k=0;k<=8;k++){
+        var t=k/8*T;
+        kf.push({transform:'translate('+(vx*t).toFixed(1)+'px,'+(vy*t+0.5*G*t*t).toFixed(1)+'px)',opacity:1});
+      }
+      var a=c.animate(kf,{duration:T*1000,delay:i*45,easing:'linear',fill:'forwards'});
+      a.onfinish=function(){c.remove()};
+    })(i)}
+  }
+  function triggerSpill(dir){
+    spill.draining=true;spill.armed=false;spill.until=Date.now()+4500;
+    var level=lastLevel, liq=$('liquid');
+    spillDrops(dir);
+    excite(3);
+    liq.style.transitionDuration='0.9s';liq.style.transitionDelay='0s';
+    liq.style.transform='translateY('+yFor(level*0.25)+'px)';
+    setTimeout(function(){
+      liq.style.transitionDuration='';
+      spill.draining=false;
+      pendingDelay=650;
+      render();
+      pour(level,true);
+    },1500);
+  }
   function onMotion(e){
     var a=e.accelerationIncludingGravity;
     if(!a||a.x==null||a.y==null)return;
@@ -490,16 +562,21 @@ details.more[open] summary::after{transform:rotate(90deg)}
     if(!tilt.sgn&&Math.abs(a.y)>5)tilt.sgn=a.y>0?1:-1;
     if(!tilt.sgn)return;
     var ax=a.x*tilt.sgn, ay=a.y*tilt.sgn;
+    if(tilt.pax!==null){
+      var dax=ax-tilt.pax;
+      if(Math.abs(dax)>0.4)tilt.vel+=Math.max(-300,Math.min(300,-dax*8));
+    }
+    tilt.pax=ax;
     var deg=Math.atan2(-ax,ay)*180/Math.PI;
     if(Math.hypot(ax,ay)<4||Math.abs(deg)>65)deg=0;
-    tilt.target=Math.max(-40,Math.min(40,deg));
-    tiltKick();
+    tilt.target=Math.max(-80,Math.min(80,deg*1.5));
+    liquidKick();
   }
   function tiltStop(){
     tilt.on=false;
     window.removeEventListener('devicemotion',onMotion);
     clearTimeout(tilt.timer);
-    tilt.target=0;tiltKick();
+    tilt.target=0;liquidKick();
   }
   function tiltStart(){
     var DM=window.DeviceMotionEvent;
@@ -782,6 +859,7 @@ details.more[open] summary::after{transform:rotate(90deg)}
       }else tiltStart();
     }
     buildTicks();
+    paintLiquid();
     render();
     setInterval(render,30000);
   }
