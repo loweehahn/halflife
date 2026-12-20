@@ -98,6 +98,8 @@ input[type=range]{width:100%;accent-color:var(--accent);min-height:32px}
 .now-label{color:var(--muted);font-size:15px;margin-top:4px}
 .pill{display:inline-block;margin-top:10px;padding:5px 12px;border-radius:99px;font:600 15px var(--font);background:color-mix(in srgb,currentColor 14%,transparent)}
 .pill.good{color:var(--good)}.pill.warn{color:var(--warn)}.pill.bad{color:var(--bad)}
+.hint{display:block;margin-top:10px;font-size:15px;min-height:44px;max-width:220px;padding:6px 14px;text-align:left;line-height:1.25}
+.hint:disabled{opacity:.7;cursor:default}
 .beaker{width:128px;height:auto;flex:none;overflow:visible}
 .beaker .glass-fill{fill:color-mix(in srgb,var(--muted) 10%,var(--surface))}
 .beaker .glass-line{fill:none;stroke:var(--muted);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
@@ -221,6 +223,7 @@ details.more[open] summary::after{transform:rotate(90deg)}
               <div class="now-num"><span id="now-mg">0</span><small>mg</small></div>
               <div class="now-label">estimated caffeine in your body</div>
               <span class="pill good" id="status">Clear to sleep</span>
+              <button class="btn hint" id="tilt-hint" type="button" hidden>Tap to enable tilt</button>
             </div>
           </div>
         </div>
@@ -478,7 +481,7 @@ details.more[open] summary::after{transform:rotate(90deg)}
   /* tilt: the liquid surface stays level while the glass turns with the phone */
   /* The surface is perfectly still at rest. A damped spring swings it past level and back when the phone
      turns, and ripples (amplitude A) appear only when the liquid is disturbed, then die away. */
-  var tilt={on:false,target:0,cur:0,vel:0,A:0,ph:0,last:0,raf:0,sgn:0,pax:null,got:false,timer:0};
+  var tilt={on:false,asking:false,denied:false,visible:true,target:0,cur:0,vel:0,A:0,ph:0,last:0,raf:0,sgn:0,pax:null,got:false,timer:0};
   function waveD(y0,A){
     var d='M-60 '+y0+' q15 '+(-2*A).toFixed(2)+' 30 0';
     for(var i=0;i<8;i++)d+=' t30 0';
@@ -559,6 +562,7 @@ details.more[open] summary::after{transform:rotate(90deg)}
     var a=e.accelerationIncludingGravity;
     if(!a||a.x==null||a.y==null)return;
     tilt.got=true;
+    if(!tilt.visible)return;
     if(!tilt.sgn&&Math.abs(a.y)>5)tilt.sgn=a.y>0?1:-1;
     if(!tilt.sgn)return;
     var ax=a.x*tilt.sgn, ay=a.y*tilt.sgn;
@@ -578,17 +582,29 @@ details.more[open] summary::after{transform:rotate(90deg)}
     clearTimeout(tilt.timer);
     tilt.target=0;liquidKick();
   }
+  /* iPhone Safari only grants motion access after a tap, so a refreshed page needs one. The hint below the
+     status pill asks for that tap, and tapping the Now tab (or anywhere else) also counts. */
+  function tiltHint(){
+    var h=$('tilt-hint'), DM=window.DeviceMotionEvent;
+    if(!h)return;
+    var needsTap=!!DM&&typeof DM.requestPermission==='function';
+    h.hidden=!needsTap||tilt.on;
+    if(tilt.denied){h.disabled=true;h.textContent='Motion is blocked. Allow it in Safari settings, then reload.'}
+  }
   function tiltStart(){
     var DM=window.DeviceMotionEvent;
-    if(!DM||tilt.on)return;
+    if(!DM||tilt.on||tilt.asking||tilt.denied)return;
     var ask;
+    tilt.asking=true;
     try{ask=typeof DM.requestPermission==='function'?DM.requestPermission():Promise.resolve('granted')}
-    catch(e){return}
+    catch(e){tilt.asking=false;return}
     ask.then(function(r){
-      if(r!=='granted')return;
+      tilt.asking=false;
+      if(r!=='granted'){tilt.denied=true;tiltHint();return}
       tilt.on=true;tilt.got=false;tilt.sgn=0;
       window.addEventListener('devicemotion',onMotion);
-    },function(){});
+      tiltHint();
+    },function(){tilt.asking=false;tiltHint()});
   }
 
   /* render */
@@ -724,6 +740,8 @@ details.more[open] summary::after{transform:rotate(90deg)}
     });
     if(focus)$('tab-'+name).focus();
     if(window.scrollY>0)window.scrollTo(0,0);
+    tilt.visible=(name==='now');
+    if(!tilt.visible){tilt.target=0;liquidKick()}
   }
   function tabFromHash(){
     var h=(location.hash||'').replace('#','');
@@ -764,6 +782,7 @@ details.more[open] summary::after{transform:rotate(90deg)}
     TABS.forEach(function(n,i){
       $('tab-'+n).addEventListener('click',function(){
         showTab(n);
+        if(n==='now')tiltStart();
         try{if(location.hash!=='#'+n)location.hash=n}catch(e){}
       });
     });
@@ -852,8 +871,11 @@ details.more[open] summary::after{transform:rotate(90deg)}
     var DM=window.DeviceMotionEvent;
     if(DM){
       if(typeof DM.requestPermission==='function'){
-        document.addEventListener('click',function once(){
-          document.removeEventListener('click',once);
+        tiltHint();
+        tiltStart();
+        $('tilt-hint').addEventListener('click',function(){tiltStart()});
+        document.addEventListener('click',function ask(){
+          if(tilt.on||tilt.denied){document.removeEventListener('click',ask);return}
           tiltStart();
         });
       }else tiltStart();
