@@ -158,6 +158,20 @@ details.more[open] summary::after{transform:rotate(90deg)}
 .log .t{font-size:13px;color:var(--muted)}
 .log .m{font-weight:600}
 .log li.empty{display:block;padding:16px;color:var(--muted);font-size:15px}
+.log li.swipe{display:block;position:relative;overflow:hidden;padding:0;min-height:56px}
+.swipe .face{position:relative;z-index:1;display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 12px 6px 16px;background:var(--surface);touch-action:pan-y;cursor:pointer;transition:transform .3s cubic-bezier(.2,.8,.2,1);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.swipe.dragging .face{transition:none}
+.swipe .face:active{background:color-mix(in srgb,var(--fill) 60%,var(--surface))}
+.swipe .chev{color:color-mix(in srgb,var(--muted) 65%,transparent);font:400 24px/1 var(--font);margin-left:2px}
+.swipe .acts{position:absolute;top:0;right:0;bottom:0;display:flex;width:160px;visibility:hidden}
+.swipe.open .acts,.swipe.dragging .acts,.swipe.leaving .acts{visibility:visible}
+.acts button{border:0;color:#fff;font:600 16px var(--font);cursor:pointer;min-width:0;padding:0}
+.acts .a-edit{flex:none;width:80px;background:#8e8e93}
+.acts .a-del{flex:1;background:#ff3b30}
+.swipe.leaving{transition:height .22s ease,min-height .22s ease}
+.toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:6px;padding:4px 6px 4px 18px;border-radius:999px;background:#2c2c2e;color:#fff;font:500 15px var(--font);box-shadow:0 8px 28px rgba(0,0,0,.3);max-width:calc(100vw - 32px)}
+.toast[hidden]{display:none}
+.toast .link{color:#ff9f0a;font-weight:600}
 .log li.editing{display:block;padding:14px 16px}
 .edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .edit-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
@@ -243,7 +257,7 @@ details.more[open] summary::after{transform:rotate(90deg)}
       <h2 class="group-h">Log a drink</h2>
       <div class="card">
         <div class="row-item">
-          <label for="when">Time<small>Leave empty to log it now</small></label>
+          <label for="when">Time<small>Now, unless you change it</small></label>
           <span class="rv"><input type="time" id="when"><button class="btn" type="button" id="when-now">Now</button></span>
         </div>
         <div class="presets" id="presets" style="border-top:.5px solid var(--line)"></div>
@@ -285,7 +299,7 @@ details.more[open] summary::after{transform:rotate(90deg)}
 
       <h2 class="group-h">Recent drinks</h2>
       <div class="card"><ul class="log" id="log"></ul></div>
-      <p class="foot">Showing the last 48 hours. Tap Edit to change a drink's type, caffeine or time, or to delete it.</p>
+      <p class="foot">Showing the last 48 hours. Tap a drink to change its type, caffeine or time. Swipe left to delete it.</p>
     </section>
 
     <!-- SETTINGS -->
@@ -311,6 +325,7 @@ details.more[open] summary::after{transform:rotate(90deg)}
       <p class="foot">The ceiling for the last 24 hours bar on the History tab. 400 mg is a commonly quoted guide for healthy adults.</p>
     </section>
   </main>
+  <div class="toast" id="toast" hidden><span id="toast-msg"></span><button class="link" id="toast-undo" type="button">Undo</button></div>
 </div>
 
 <script>
@@ -400,7 +415,7 @@ details.more[open] summary::after{transform:rotate(90deg)}
   }
 
   /* beaker */
-  var FULL=400, TOP=14, BOTTOM=148, pendingDelay=0, editingId=null, shown=0, rafId=0;
+  var FULL=400, TOP=14, BOTTOM=148, pendingDelay=0, editingId=null, shown=0, rafId=0, openLi=null, drag=null;
   var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   function yFor(mg){return BOTTOM-Math.min(1,mg/FULL)*(BOTTOM-TOP)}
   function buildTicks(){
@@ -638,7 +653,7 @@ details.more[open] summary::after{transform:rotate(90deg)}
     }).join('');
 
     drawChart(now,bed,atBed);
-    if(!editingId)drawLog(now);
+    if(!editingId&&!openLi&&!drag)drawLog(now);
 
     var since=now-24*HOUR, tot=0;
     state.entries.forEach(function(e){if(e.t>since&&e.t<=now)tot+=e.mg});
@@ -653,12 +668,125 @@ details.more[open] summary::after{transform:rotate(90deg)}
     var cut=now-48*HOUR;
     var list=state.entries.filter(function(e){return e.t>cut}).sort(function(a,b){return b.t-a.t});
     var ul=$('log');
+    openLi=null;drag=null;
     if(!list.length){ul.innerHTML='<li class="empty">Nothing logged in the last 48 hours. Go to the Now tab and tap a drink to add one.</li>';return}
     ul.innerHTML=list.map(function(e){
-      var d=new Date(e.t);
+      var d=new Date(e.t), id=esc(e.id), lbl=esc(e.name)+' at '+hm(d);
       if(e.id===editingId)return editRow(e);
-      return '<li><div class="lmain"><div class="n">'+esc(e.name)+'</div><div class="t">'+dayWord(d)+' '+hm(d)+'</div></div><span class="m">'+Math.round(e.mg)+' mg</span><button class="link ed" type="button" data-id="'+esc(e.id)+'" aria-label="Edit '+esc(e.name)+' at '+hm(d)+'">Edit</button></li>';
+      return '<li class="swipe" data-id="'+id+'">'+
+        '<div class="acts"><button class="a-edit ed" type="button" tabindex="-1" data-id="'+id+'" aria-label="Edit '+lbl+'">Edit</button><button class="a-del del" type="button" tabindex="-1" aria-label="Delete '+lbl+'">Delete</button></div>'+
+        '<div class="face" role="button" tabindex="0" aria-label="Edit '+esc(e.name)+', '+Math.round(e.mg)+' milligrams, '+dayWord(d)+' '+hm(d)+'">'+
+        '<div class="lmain"><div class="n">'+esc(e.name)+'</div><div class="t">'+dayWord(d)+' '+hm(d)+'</div></div><span class="m">'+Math.round(e.mg)+' mg</span><span class="chev" aria-hidden="true">&#8250;</span></div></li>';
     }).join('');
+  }
+
+  /* swipe left on a drink to reveal Edit and Delete, as in iOS Mail and Reminders: a short swipe opens the
+     buttons, a long swipe deletes. Tapping the row itself edits it. Every delete can be undone for a few seconds. */
+  var SW=160, lastDeleted=null, toastTimer=0;
+  function setX(li,x){
+    li.querySelector('.face').style.transform=x?'translateX('+x+'px)':'';
+    li.querySelector('.acts').style.width=Math.max(SW,-x)+'px';
+  }
+  function closeSwipe(li){if(!li)return;li.classList.remove('open','dragging');setX(li,0);if(openLi===li)openLi=null}
+  function openSwipe(li){
+    if(openLi&&openLi!==li)closeSwipe(openLi);
+    li.classList.remove('dragging');li.classList.add('open');setX(li,-SW);openLi=li;
+  }
+  function showToast(msg){
+    $('toast-msg').textContent=msg;$('toast').hidden=false;
+    clearTimeout(toastTimer);toastTimer=setTimeout(function(){$('toast').hidden=true;lastDeleted=null},6000);
+  }
+  function removeEntry(id){
+    var i=-1;state.entries.forEach(function(x,k){if(x.id===id)i=k});
+    if(i<0)return;
+    var gone=state.entries.splice(i,1)[0];
+    lastDeleted=gone;editingId=null;
+    save();render();drawLog(Date.now());
+    $('live').textContent='Drink deleted';
+    showToast(gone.name+' deleted');
+  }
+  function undoDelete(){
+    if(!lastDeleted)return;
+    state.entries.push(lastDeleted);
+    $('live').textContent=lastDeleted.name+' restored';
+    lastDeleted=null;$('toast').hidden=true;clearTimeout(toastTimer);
+    save();render();drawLog(Date.now());
+  }
+  function deleteRowAnimated(li){
+    var id=li.getAttribute('data-id');
+    if(reduce||!li.animate){removeEntry(id);return}
+    li.classList.add('leaving');li.classList.remove('open','dragging');
+    li.querySelector('.face').style.transform='translateX(-110%)';
+    li.querySelector('.acts').style.width='100%';
+    setTimeout(function(){
+      li.style.height=li.offsetHeight+'px';
+      void li.offsetHeight;
+      li.style.height='0';li.style.minHeight='0';
+      setTimeout(function(){removeEntry(id)},230);
+    },240);
+  }
+  function initSwipe(){
+    var ul=$('log'), moved=false;
+    ul.addEventListener('pointerdown',function(e){
+      var face=e.target.closest('.face');
+      if(!face||(e.pointerType==='mouse'&&e.button!==0))return;
+      var li=face.parentNode;
+      if(openLi&&openLi!==li)closeSwipe(openLi);
+      drag={li:li,face:face,id:e.pointerId,x0:e.clientX,y0:e.clientY,start:li===openLi?-SW:0,x:li===openLi?-SW:0,locked:false,lastX:e.clientX,lastT:e.timeStamp,v:0};
+    });
+    ul.addEventListener('pointermove',function(e){
+      if(!drag||e.pointerId!==drag.id)return;
+      var dx=e.clientX-drag.x0, dy=e.clientY-drag.y0;
+      if(!drag.locked){
+        if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.2){
+          drag.locked=true;drag.li.classList.add('dragging');
+          try{drag.face.setPointerCapture(e.pointerId)}catch(err){}
+        }else if(Math.abs(dy)>8){drag=null;return}
+        else return;
+      }
+      var x=drag.start+dx, w=drag.li.offsetWidth;
+      if(x>0)x=x/4;
+      if(x<-w)x=-w;
+      var dt=e.timeStamp-drag.lastT;
+      if(dt>0)drag.v=(e.clientX-drag.lastX)/dt;
+      drag.lastX=e.clientX;drag.lastT=e.timeStamp;
+      drag.x=x;setX(drag.li,x);
+    });
+    function finish(e,cancelled){
+      if(!drag||e.pointerId!==drag.id)return;
+      var d=drag; drag=null;
+      if(!d.locked)return;
+      moved=true;setTimeout(function(){moved=false},0);
+      var w=d.li.offsetWidth, x=d.x;
+      d.li.classList.remove('dragging');
+      if(cancelled){d.start?openSwipe(d.li):closeSwipe(d.li);return}
+      if(x<-w*0.6||(x<-SW&&d.v<-1.2)){deleteRowAnimated(d.li);return}
+      if(x<-SW/2||d.v<-0.5&&x<-20)openSwipe(d.li);else closeSwipe(d.li);
+    }
+    ul.addEventListener('pointerup',function(e){finish(e,false)});
+    ul.addEventListener('pointercancel',function(e){finish(e,true)});
+    ul.addEventListener('click',function(e){
+      var face=e.target.closest('.face');
+      if(!face)return;
+      if(moved){e.stopPropagation();return}
+      var li=face.parentNode;
+      if(li.classList.contains('open')){closeSwipe(li);e.stopPropagation();return}
+      if(openLi)closeSwipe(openLi);
+      editingId=li.getAttribute('data-id');drawLog(Date.now());
+      var f=$('ed-type');if(f)f.focus();
+      e.stopPropagation();
+    },true);
+    ul.addEventListener('keydown',function(e){
+      var face=e.target.closest&&e.target.closest('.face');
+      if(!face||e.target!==face)return;
+      var li=face.parentNode;
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();editingId=li.getAttribute('data-id');drawLog(Date.now());var f=$('ed-type');if(f)f.focus()}
+      else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();removeEntry(li.getAttribute('data-id'))}
+    });
+    document.addEventListener('pointerdown',function(e){
+      if(openLi&&!e.target.closest('li.swipe.open'))closeSwipe(openLi);
+    });
+    $('toast-undo').addEventListener('click',undoDelete);
   }
   function toLocal(t){
     var d=new Date(t);
@@ -751,9 +879,14 @@ details.more[open] summary::after{transform:rotate(90deg)}
 
   /* actions */
   function uid(){return 'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+  /* iPhone Safari draws an empty time field as a blank grey pill, so the field always shows a time:
+     the current time, kept up to date until the user picks their own. */
+  var whenTouched=false;
+  function syncWhen(){if(!whenTouched)$('when').value=hm(new Date())}
+  function resetWhen(){whenTouched=false;syncWhen()}
   function pickTime(){
     var v=$('when').value, now=Date.now();
-    if(!v)return now;
+    if(!whenTouched||!v)return now;
     var p=v.split(':'), d=new Date(now);
     d.setHours(+p[0],+p[1],0,0);
     var t=d.getTime();
@@ -770,8 +903,7 @@ details.more[open] summary::after{transform:rotate(90deg)}
     save();render();
     setTimeout(function(){pour(mg)},off?500:0);
     $('live').textContent='Logged '+name+', '+mg+' milligrams, at '+hm(new Date(t));
-    $('when').value='';
-    $('when').dispatchEvent(new Event('input',{bubbles:true}));
+    resetWhen();
   }
 
   function init(){
@@ -818,15 +950,19 @@ details.more[open] summary::after{transform:rotate(90deg)}
       add(clean($('c-name').value)||'Custom drink',mg);
       $('c-name').value='';$('c-mg').value='';
     });
-    $('when-now').addEventListener('click',function(){$('when').value='';$('when').dispatchEvent(new Event('input',{bubbles:true}))});
+    $('when').addEventListener('input',function(){whenTouched=true});
+    $('when').addEventListener('change',function(){whenTouched=!!$('when').value;if(!whenTouched)syncWhen()});
+    $('when-now').addEventListener('click',resetWhen);
+    initSwipe();
+    syncWhen();
+    setInterval(syncWhen,15000);
+    document.addEventListener('visibilitychange',function(){if(!document.hidden)syncWhen()});
     $('log').addEventListener('click',function(e){
       var b=e.target.closest('button');if(!b)return;
       if(b.classList.contains('del')){
-        var id=b.closest('li').getAttribute('data-id');
-        editingId=null;
-        state.entries=state.entries.filter(function(x){return x.id!==id});
-        save();render();drawLog(Date.now());
-        $('live').textContent='Drink deleted';
+        var li=b.closest('li');
+        if(li.classList.contains('swipe'))deleteRowAnimated(li);
+        else removeEntry(li.getAttribute('data-id'));
       }else if(b.classList.contains('ed')){
         editingId=b.getAttribute('data-id');drawLog(Date.now());
         var f=$('ed-type');if(f)f.focus();
