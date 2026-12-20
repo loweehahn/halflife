@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Halflife">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <title>Halflife caffeine tracker</title>
@@ -54,6 +58,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.35 var(--fon
 /* title and tabs */
 .titlebar{padding:max(20px,env(safe-area-inset-top)) 4px 8px}
 h1{font:700 34px/1.1 var(--font);letter-spacing:.01em;margin:0}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--font-round);letter-spacing:-.02em}
+.brand-mark{height:38px;width:auto;flex:none;color:var(--ink)}
+.brand-half{font-weight:500;opacity:.5}
+.brand-life{font-weight:800;color:var(--caf)}
 .tagline{margin:4px 0 0;font-size:15px;color:var(--muted)}
 .tabbar-wrap{position:sticky;top:0;z-index:20;margin:0 -16px;padding:8px 16px;background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
 .tabbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:2px;background:var(--fill);border-radius:10px}
@@ -67,7 +75,6 @@ h1{font:700 34px/1.1 var(--font);letter-spacing:.01em;margin:0}
 .group-h{font:400 13px/1.2 var(--font);text-transform:uppercase;letter-spacing:.02em;color:var(--muted);margin:22px 16px 8px}
 .panel>.group-h:first-child{margin-top:12px}
 .foot{font-size:13px;line-height:1.4;color:var(--muted);margin:8px 16px 0}
-.banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:8px 0 0;padding:8px 8px 8px 16px;background:var(--surface);border-radius:14px;font-size:15px;color:var(--muted)}
 .row-item{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:6px 16px;border-top:.5px solid var(--line)}
 .row-item:first-child{border-top:0}
 .row-item label{flex:1;min-width:0}
@@ -173,7 +180,15 @@ details.more[open] summary::after{transform:rotate(90deg)}
 <body>
 <div class="app">
   <header class="titlebar">
-    <h1>Halflife</h1>
+    <h1 class="brand" aria-label="Halflife">
+      <svg class="brand-mark" viewBox="260 70 540 740" aria-hidden="true" focusable="false">
+        <defs><linearGradient id="bm-liq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb84d"/><stop offset="1" stop-color="#ff8a00"/></linearGradient></defs>
+        <path d="M332 540 Q422 508 512 540 T692 540 V620 Q692 780 512 780 Q332 780 332 620 Z" fill="url(#bm-liq)"/>
+        <path d="M296 270 H332 V620 Q332 780 512 780 Q692 780 692 620 V270 H728" fill="none" stroke="currentColor" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M512 96 C512 96 450 170 450 210 A62 62 0 0 0 574 210 C574 170 512 96 512 96 Z" fill="#ff9500"/>
+      </svg>
+      <span class="brand-word" aria-hidden="true"><span class="brand-half">Half</span><span class="brand-life">life</span></span>
+    </h1>
     <p class="tagline">Log what you drink. See what is still in your system.</p>
   </header>
 
@@ -184,11 +199,6 @@ details.more[open] summary::after{transform:rotate(90deg)}
       <button class="tab" role="tab" id="tab-history" aria-controls="panel-history" aria-selected="false" tabindex="-1" type="button">History</button>
       <button class="tab" role="tab" id="tab-sleep" aria-controls="panel-sleep" aria-selected="false" tabindex="-1" type="button">Settings</button>
     </div>
-  </div>
-
-  <div class="banner" id="banner" hidden>
-    <span>These are example drinks so you can see how it works.</span>
-    <button class="link" id="clear-examples" type="button">Clear examples</button>
   </div>
 
   <main>
@@ -353,13 +363,6 @@ details.more[open] summary::after{transform:rotate(90deg)}
     var cut=Date.now()-7*24*HOUR;
     state.entries=state.entries.filter(function(e){return e.t>cut});
     try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
-  }
-  function seed(){
-    var n=Date.now();
-    state.entries=[
-      {id:'ex1',t:n-7*HOUR,mg:125,name:'Americano',ex:true},
-      {id:'ex2',t:n-3*HOUR,mg:125,name:'Cafe latte',ex:true}
-    ];
   }
 
   /* model */
@@ -644,9 +647,7 @@ details.more[open] summary::after{transform:rotate(90deg)}
     var pct=Math.min(100,tot/lim*100), bar=$('total-bar');
     bar.style.width=pct+'%';
     bar.className=tot>lim?'bad':(tot>lim*0.75?'warn':'');
-    $('total-note').textContent=tot>lim?'Over your daily limit by '+Math.round(tot-lim)+' mg.':(Math.round(lim-tot)+' mg left before your limit.');
-    $('banner').hidden=!state.entries.some(function(e){return e.ex});
-  }
+    $('total-note').textContent=tot>lim?'Over your daily limit by '+Math.round(tot-lim)+' mg.':(Math.round(lim-tot)+' mg left before your limit.');  }
 
   function drawLog(now){
     var cut=now-48*HOUR;
@@ -656,7 +657,7 @@ details.more[open] summary::after{transform:rotate(90deg)}
     ul.innerHTML=list.map(function(e){
       var d=new Date(e.t);
       if(e.id===editingId)return editRow(e);
-      return '<li><div class="lmain"><div class="n">'+esc(e.name)+(e.ex?' <span class="t">(example)</span>':'')+'</div><div class="t">'+dayWord(d)+' '+hm(d)+'</div></div><span class="m">'+Math.round(e.mg)+' mg</span><button class="link ed" type="button" data-id="'+esc(e.id)+'" aria-label="Edit '+esc(e.name)+' at '+hm(d)+'">Edit</button></li>';
+      return '<li><div class="lmain"><div class="n">'+esc(e.name)+'</div><div class="t">'+dayWord(d)+' '+hm(d)+'</div></div><span class="m">'+Math.round(e.mg)+' mg</span><button class="link ed" type="button" data-id="'+esc(e.id)+'" aria-label="Edit '+esc(e.name)+' at '+hm(d)+'">Edit</button></li>';
     }).join('');
   }
   function toLocal(t){
@@ -774,7 +775,9 @@ details.more[open] summary::after{transform:rotate(90deg)}
   }
 
   function init(){
-    if(!load()){seed();save()}
+    load();
+    state.entries=state.entries.filter(function(e){return !e.ex});
+    save();
     var s=state.settings;
     $('hl').value=s.hl;$('bed').value=s.bed;$('thr').value=s.thr;$('lim').value=s.lim;
     $('hl-out').textContent=s.hl+' h';
@@ -852,9 +855,6 @@ details.more[open] summary::after{transform:rotate(90deg)}
         var d=DRINKS.filter(function(x){return x.n===v})[0];
         if(d)$('ed-mg').value=d.mg;
       }
-    });
-    $('clear-examples').addEventListener('click',function(){
-      state.entries=state.entries.filter(function(x){return !x.ex});save();render();
     });
     function setting(id,key,fmt){
       $(id).addEventListener('input',function(){

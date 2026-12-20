@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 140" width="560" height="140" role="img" aria-label="Halflife">
+  <!-- "Half" is drawn at half strength, "life" at full strength: the name shows the idea of decay. Colour comes from the CSS colour property. -->
+  <text x="0" y="104" font-family="ui-rounded, 'SF Pro Rounded', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', system-ui, sans-serif" font-size="116" letter-spacing="-3">
+    <tspan font-weight="500" fill="currentColor" fill-opacity="0.5">Half</tspan><tspan font-weight="800" fill="#ff9500">life</tspan>
+  </text>
+</svg>

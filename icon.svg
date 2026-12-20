@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Halflife app icon">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#43281a"/>
+      <stop offset="1" stop-color="#170d08"/>
+    </linearGradient>
+    <linearGradient id="liq" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb84d"/>
+      <stop offset="1" stop-color="#ff8a00"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.62" r="0.55">
+      <stop offset="0" stop-color="#ff9500" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#ff9500" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#glow)"/>
+  <!-- liquid, exactly half full -->
+  <path d="M332 540 Q422 508 512 540 T692 540 V620 Q692 780 512 780 Q332 780 332 620 Z" fill="url(#liq)"/>
+  <!-- glass -->
+  <path d="M296 270 H332 V620 Q332 780 512 780 Q692 780 692 620 V270 H728" fill="none" stroke="#fff4e5" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- half-way ticks -->
+  <path d="M732 540 H772 M732 460 H756 M732 620 H756" stroke="#fff4e5" stroke-opacity="0.55" stroke-width="22" stroke-linecap="round"/>
+  <!-- falling drop -->
+  <path d="M512 96 C512 96 450 170 450 210 A62 62 0 0 0 574 210 C574 170 512 96 512 96 Z" fill="#ff9500"/>
+  <path d="M488 214 A26 26 0 0 0 512 242" fill="none" stroke="#fff4e5" stroke-opacity="0.7" stroke-width="12" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Halflife brand guide</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<style>
+:root{
+  --amber:#ff9500; --amber-soft:#ffb84d; --espresso:#2b1a12; --night:#170d08; --cream:#fff4e5; --dusk:#7d7aff; --mint:#30d158;
+  --bg:#f2f2f7; --surface:#fff; --ink:#1c1c1e; --muted:#6c6c70; --line:rgba(60,60,67,.18);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",system-ui,sans-serif;
+  --round:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Helvetica Neue",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--surface:#1c1c1e;--ink:#f2f2f7;--muted:#98989f;--line:rgba(84,84,88,.6)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 var(--font);-webkit-font-smoothing:antialiased}
+main{max-width:860px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 20px 80px}
+h1,h2,h3{font-family:var(--round);letter-spacing:-.02em;margin:0}
+h2{font-size:28px;margin:56px 0 6px}
+h3{font-size:17px;font-weight:600;letter-spacing:0}
+p{margin:6px 0 0;color:var(--muted)}
+.eyebrow{font:600 13px var(--font);text-transform:uppercase;letter-spacing:.08em;color:var(--amber)}
+.hero{border-radius:28px;background:linear-gradient(180deg,#43281a,#170d08);color:var(--cream);padding:44px 24px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px}
+.hero img{width:132px;height:132px;border-radius:30px;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.hero h1{font-size:52px;line-height:1}
+.hero .half{opacity:.5;font-weight:500}.hero .life{color:var(--amber);font-weight:800}
+.hero p{color:rgba(255,244,229,.72);max-width:420px;margin:0}
+.grid{display:grid;gap:14px;margin-top:18px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.card{background:var(--surface);border-radius:20px;padding:20px}
+.stage{border-radius:20px;min-height:190px;display:flex;align-items:center;justify-content:center;padding:24px;gap:22px;flex-wrap:wrap}
+.stage.light{background:#fff;color:#1c1c1e;border:1px solid var(--line)}
+.stage.dark{background:var(--night);color:var(--cream)}
+.stage.amber{background:var(--amber);color:var(--night)}
+.stage svg.mark{height:120px;width:auto}
+.stage svg,.lock svg,.clear svg,.tile svg{aspect-ratio:540/740;flex:none}
+.tile{background:#fff;color:#1c1c1e;border-radius:16px;padding:14px;display:flex}
+.tile svg{height:116px;width:auto}
+.word{font:800 54px/1 var(--round);letter-spacing:-.03em;white-space:nowrap}
+.word .half{font-weight:500;opacity:.5}.word .life{color:var(--amber)}
+.stage.amber .word .life{color:var(--night)}
+.lock{display:flex;align-items:center;gap:14px}
+.lock svg{height:68px;width:auto}
+.cap{font-size:13px;color:var(--muted);margin-top:8px}
+.swatch{border-radius:16px;overflow:hidden;background:var(--surface)}
+.swatch i{display:block;height:92px}
+.swatch div{padding:12px 14px}
+.swatch b{display:block;font:600 16px var(--font)}
+.swatch code{font:500 13px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted)}
+.swatch span{display:block;font-size:13px;color:var(--muted);margin-top:4px}
+.sizes{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap;margin-top:6px}
+.sizes figure{margin:0;text-align:center;font-size:12px;color:var(--muted)}
+.sizes img{display:block;margin:0 auto 6px;border-radius:22%}
+.type{font:700 44px/1.1 var(--round);letter-spacing:-.02em}
+ul.rules{margin:10px 0 0;padding-left:20px;color:var(--muted)}
+ul.rules li{margin:4px 0}
+.do{color:var(--mint);font-weight:600}.dont{color:#ff453a;font-weight:600}
+.clear{position:relative;display:inline-block;padding:26px;border:2px dashed color-mix(in srgb,var(--amber) 70%,transparent);border-radius:8px}
+.clear svg{height:80px;width:auto;display:block}
+.tint{display:inline-block;padding:3px 10px;border-radius:999px;font:600 13px var(--font);background:color-mix(in srgb,var(--amber) 18%,transparent);color:#c93400}
+@media (prefers-color-scheme:dark){.tint{color:var(--amber)}}
+footer{margin-top:60px;font-size:13px;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="liq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb84d"/><stop offset="1" stop-color="#ff8a00"/></linearGradient>
+    <symbol id="mark" viewBox="260 70 540 740">
+      <path d="M332 540 Q422 508 512 540 T692 540 V620 Q692 780 512 780 Q332 780 332 620 Z" fill="url(#liq)"/>
+      <path d="M296 270 H332 V620 Q332 780 512 780 Q692 780 692 620 V270 H728" fill="none" stroke="currentColor" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M732 540 H772 M732 460 H756 M732 620 H756" stroke="currentColor" stroke-opacity=".55" stroke-width="22" stroke-linecap="round"/>
+      <path d="M512 96 C512 96 450 170 450 210 A62 62 0 0 0 574 210 C574 170 512 96 512 96 Z" fill="#ff9500"/>
+    </symbol>
+  </defs>
+</svg>
+
+<main>
+  <section class="hero">
+    <img src="icon.svg" alt="Halflife app icon">
+    <h1><span class="half">Half</span><span class="life">life</span></h1>
+    <p>Know what is still in your system. A calm, honest caffeine tracker.</p>
+  </section>
+
+  <h2>The idea</h2>
+  <p>Caffeine does not vanish, it fades. Every few hours half of it is gone, then half of what is left. Halflife makes that decay visible.</p>
+  <div class="grid g3">
+    <div class="card"><h3>A glass, half full</h3><p>The beaker is the product. The liquid in the mark is always exactly half way, the moment of one half-life.</p></div>
+    <div class="card"><h3>A drop on its way</h3><p>The amber drop is the next cup. It is the only thing in the mark that is about to change.</p></div>
+    <div class="card"><h3>A name that fades</h3><p>In the wordmark, <b>Half</b> is set at half strength and <b>life</b> at full strength, so the name decays like the drink.</p></div>
+  </div>
+
+  <h2>Logo</h2>
+  <p>Use the mark on its own when space is tight, and the lockup everywhere else.</p>
+  <div class="grid g2">
+    <div>
+      <div class="stage light"><div class="lock"><svg><use href="#mark"/></svg><span class="word" style="font-size:46px"><span class="half">Half</span><span class="life">life</span></span></div></div>
+      <div class="cap">Lockup on light</div>
+    </div>
+    <div>
+      <div class="stage dark"><div class="lock"><svg><use href="#mark"/></svg><span class="word" style="font-size:46px"><span class="half">Half</span><span class="life">life</span></span></div></div>
+      <div class="cap">Lockup on espresso</div>
+    </div>
+    <div>
+      <div class="stage amber"><div class="lock"><svg><use href="#mark"/></svg><span class="word" style="font-size:46px"><span class="half">Half</span><span class="life">life</span></span></div></div>
+      <div class="cap">One colour on amber</div>
+    </div>
+    <div>
+      <div class="stage dark"><svg class="mark"><use href="#mark"/></svg><div class="tile"><svg class="mark"><use href="#mark"/></svg></div></div>
+      <div class="cap">Mark only, light and dark</div>
+    </div>
+  </div>
+
+  <h2>App icon</h2>
+  <p>A full-bleed square on a warm espresso gradient. iOS rounds the corners itself, so the file has none.</p>
+  <div class="card"><div class="sizes">
+    <figure><img src="icon-512.png" width="160" height="160" alt="">512 px</figure>
+    <figure><img src="icon-192.png" width="96" height="96" alt="">192 px</figure>
+    <figure><img src="apple-touch-icon.png" width="60" height="60" alt="">180 px, Home Screen</figure>
+    <figure><img src="favicon-32.png" width="32" height="32" alt="">32 px, browser tab</figure>
+  </div></div>
+
+  <h2>Colour</h2>
+  <p>Warm and dark, with amber as the single bright note. Amber always means caffeine.</p>
+  <div class="grid g3">
+    <div class="swatch"><i style="background:#ff9500"></i><div><b>Amber</b><code>#FF9500</code><span>Caffeine, the drop, the liquid, "life"</span></div></div>
+    <div class="swatch"><i style="background:#ffb84d"></i><div><b>Amber light</b><code>#FFB84D</code><span>Liquid surface, highlights</span></div></div>
+    <div class="swatch"><i style="background:#2b1a12"></i><div><b>Espresso</b><code>#2B1A12</code><span>Text and marks on light</span></div></div>
+    <div class="swatch"><i style="background:#170d08"></i><div><b>Night</b><code>#170D08</code><span>Icon base, dark surfaces</span></div></div>
+    <div class="swatch"><i style="background:#fff4e5"></i><div><b>Cream</b><code>#FFF4E5</code><span>Glass outline on dark</span></div></div>
+    <div class="swatch"><i style="background:#7d7aff"></i><div><b>Dusk</b><code>#7D7AFF</code><span>Sleep and bedtime only</span></div></div>
+  </div>
+  <p class="cap">In the app, the blue accent (<code>#007AFF</code>) is only used for buttons and links, following iOS, and green shows "clear to sleep".</p>
+
+  <h2>Type</h2>
+  <div class="card">
+    <div class="type"><span style="opacity:.5;font-weight:500">Half</span><span style="color:var(--amber);font-weight:800">life</span> 128 mg</div>
+    <p>The system rounded face (SF Pro Rounded on Apple devices), with no font to download. Names and big numbers use <b>800</b> and <b>500</b> weights. Body text uses the regular system face at 17 px.</p>
+  </div>
+
+  <h2>Using the logo</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Clear space</h3>
+      <p>Keep a gap around the logo equal to the width of the drop.</p>
+      <div style="margin-top:14px"><span class="clear"><svg style="color:var(--ink)"><use href="#mark"/></svg></span></div>
+    </div>
+    <div class="card">
+      <h3>Rules</h3>
+      <ul class="rules">
+        <li><span class="do">Do</span> keep the liquid half full and the drop above it.</li>
+        <li><span class="do">Do</span> use cream on dark and espresso on light for the glass.</li>
+        <li><span class="do">Do</span> keep the mark at 24 px high or more.</li>
+        <li><span class="dont">Do not</span> recolour the liquid or the drop.</li>
+        <li><span class="dont">Do not</span> fill the glass fully or empty it.</li>
+        <li><span class="dont">Do not</span> stretch, rotate or add shadows to the mark.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Voice</h2>
+  <div class="grid g3">
+    <div class="card"><h3>Calm</h3><p>No alarms and no guilt. "Clear to sleep", not "Warning".</p></div>
+    <div class="card"><h3>Honest</h3><p>Say it is an estimate. Never imply medical advice.</p></div>
+    <div class="card"><h3>Plain</h3><p>Short words and numbers first. British English.</p></div>
+  </div>
+  <p style="margin-top:14px">Tagline: <span class="tint">Know what is still in your system.</span></p>
+
+  <h2>Files</h2>
+  <div class="card"><ul class="rules" style="margin:0">
+    <li><code>icon.svg</code>, <code>icon-512.png</code>, <code>icon-192.png</code>, <code>apple-touch-icon.png</code>, <code>favicon-32.png</code> for the app icon</li>
+    <li><code>logo-mark.svg</code> for the mark alone, <code>wordmark.svg</code> for the name alone</li>
+    <li><code>manifest.webmanifest</code> so it installs with its own name and icon</li>
+  </ul></div>
+
+  <footer>Halflife brand guide. An original identity, not affiliated with any other app.</footer>
+</main>
+</body>
+</html>

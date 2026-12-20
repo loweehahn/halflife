@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="260 70 540 740" width="270" height="370" role="img" aria-label="Halflife mark">
+  <!-- Mark only, transparent. The glass takes its colour from the CSS colour property (currentColor). -->
+  <defs>
+    <linearGradient id="liq" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb84d"/>
+      <stop offset="1" stop-color="#ff8a00"/>
+    </linearGradient>
+  </defs>
+  <path d="M332 540 Q422 508 512 540 T692 540 V620 Q692 780 512 780 Q332 780 332 620 Z" fill="url(#liq)"/>
+  <path d="M296 270 H332 V620 Q332 780 512 780 Q692 780 692 620 V270 H728" fill="none" stroke="currentColor" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M732 540 H772 M732 460 H756 M732 620 H756" stroke="currentColor" stroke-opacity="0.55" stroke-width="22" stroke-linecap="round"/>
+  <path d="M512 96 C512 96 450 170 450 210 A62 62 0 0 0 574 210 C574 170 512 96 512 96 Z" fill="#ff9500"/>
+</svg>
