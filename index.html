@@ -2,177 +2,201 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Halflife">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <title>Halflife caffeine tracker</title>
-<meta name="claude:search" content="A caffeine tracker web app. You log coffees, teas and energy drinks, and it charts how much caffeine is still in your body over the next day, using a half-life decay curve. It shows when you will be under your sleep threshold and the latest time for another cup before bed. Clean dashboard with a curve chart, similar in spirit to old caffeine-logging companion apps for fitness bands.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="claude:search" content="A caffeine tracker web app with four tabs: Now, Chart, History and Settings. You log coffees, teas and energy drinks, and an animated glass beaker fills to show how much caffeine is still in your body, using a half-life decay curve. It shows when you will be under your sleep threshold and the latest time for another cup before bed. Styled like an iPhone app with a segmented control and grouped lists, and the beaker liquid can tilt with the phone's motion sensor.">
 <style>
-/* Layout idea: a status hero over a 24-hour decay chart on the left; logging, settings and the day's total in a side column. */
+/* Layout idea: iOS-style large title, a sticky segmented control with four tabs, and inset grouped lists inside each tab. */
 :root{
-  --bg:#f1f4f6;
+  --bg:#f2f2f7;
   --surface:#ffffff;
-  --ink:#122029;
-  --muted:#566874;
-  --line:#d8e0e6;
-  --accent:#0e7c86;
+  --ink:#000000;
+  --muted:#6c6c70;
+  --line:rgba(60,60,67,.29);
+  --fill:rgba(118,118,128,.12);
+  --seg-sel:#ffffff;
+  --accent:#007aff;
   --accent-ink:#ffffff;
-  --caf:#d4600f;
-  --sleep:#4a4fa8;
-  --good:#17753f;
-  --warn:#a84f06;
-  --bad:#b42318;
-  --font-display:"Bricolage Grotesque","Avenir Next","Segoe UI",sans-serif;
-  --font-body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
-  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --caf:#ff9500;
+  --caf-ink:#c93400;
+  --sleep:#5856d6;
+  --good:#248a3d;
+  --warn:#c93400;
+  --bad:#d70015;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue","Segoe UI",system-ui,sans-serif;
+  --font-round:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Helvetica Neue",system-ui,sans-serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#0d1419;--surface:#151f27;--ink:#e6eef3;--muted:#92a4b0;--line:#26343e;
-    --accent:#45bcc8;--accent-ink:#04161a;--caf:#f28c3f;--sleep:#9195f2;
-    --good:#4cc38a;--warn:#f0b04a;--bad:#f47b6e;color-scheme:dark;
+    --bg:#000000;--surface:#1c1c1e;--ink:#ffffff;--muted:#98989f;--line:rgba(84,84,88,.65);
+    --fill:rgba(118,118,128,.24);--seg-sel:#636366;--accent:#0a84ff;--accent-ink:#ffffff;
+    --caf:#ff9f0a;--caf-ink:#ff9f0a;--sleep:#7d7aff;--good:#30d158;--warn:#ff9f0a;--bad:#ff453a;
+    color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#0d1419;--surface:#151f27;--ink:#e6eef3;--muted:#92a4b0;--line:#26343e;
-  --accent:#45bcc8;--accent-ink:#04161a;--caf:#f28c3f;--sleep:#9195f2;
-  --good:#4cc38a;--warn:#f0b04a;--bad:#f47b6e;color-scheme:dark;
+  --bg:#000000;--surface:#1c1c1e;--ink:#ffffff;--muted:#98989f;--line:rgba(84,84,88,.65);
+  --fill:rgba(118,118,128,.24);--seg-sel:#636366;--accent:#0a84ff;--accent-ink:#ffffff;
+  --caf:#ff9f0a;--caf-ink:#ff9f0a;--sleep:#7d7aff;--good:#30d158;--warn:#ff9f0a;--bad:#ff453a;
+  color-scheme:dark;
 }
-*{box-sizing:border-box}
-html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--font-body);-webkit-font-smoothing:antialiased}
-.wrap{max-width:1120px;margin:0 auto;padding:20px 16px 48px}
-header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
-h1{font:700 28px/1.1 var(--font-display);letter-spacing:-.01em;margin:0}
-.tag{color:var(--muted);font-size:14px}
-h2{font:600 13px/1.2 var(--font-body);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 12px}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
-.main,.side{display:flex;flex-direction:column;gap:16px;min-width:0}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px}
-.banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px dashed var(--line);border-radius:10px;padding:10px 14px;font-size:14px;color:var(--muted);background:var(--surface)}
-.banner[hidden]{display:none}
-button{font:inherit;cursor:pointer}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.btn{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:8px;padding:7px 12px;font-weight:500}
-.btn:hover{border-color:var(--accent)}
-.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.btn.primary:hover{filter:brightness(1.08)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.35 var(--font);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+.app{max-width:720px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 
-/* hero */
-.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
-.gauge{display:flex;align-items:center;gap:18px}
-.beaker{width:132px;height:auto;flex:none;overflow:visible}
-.beaker .glass-fill{fill:color-mix(in srgb,var(--accent) 6%,var(--surface))}
+/* title and tabs */
+.titlebar{padding:max(20px,env(safe-area-inset-top)) 4px 8px}
+h1{font:700 34px/1.1 var(--font);letter-spacing:.01em;margin:0}
+.tagline{margin:4px 0 0;font-size:15px;color:var(--muted)}
+.tabbar-wrap{position:sticky;top:0;z-index:20;margin:0 -16px;padding:8px 16px;background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
+.tabbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:2px;background:var(--fill);border-radius:10px}
+.tab{appearance:none;border:0;background:transparent;color:var(--ink);font:500 15px/1 var(--font);min-height:40px;border-radius:8px;cursor:pointer;padding:0 4px}
+.tab[aria-selected="true"]{background:var(--seg-sel);font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:1px}
+
+/* structure */
+.panel{padding-top:8px}
+.card{background:var(--surface);border-radius:14px;overflow:hidden}
+.group-h{font:400 13px/1.2 var(--font);text-transform:uppercase;letter-spacing:.02em;color:var(--muted);margin:22px 16px 8px}
+.panel>.group-h:first-child{margin-top:12px}
+.foot{font-size:13px;line-height:1.4;color:var(--muted);margin:8px 16px 0}
+.banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:8px 0 0;padding:8px 8px 8px 16px;background:var(--surface);border-radius:14px;font-size:15px;color:var(--muted)}
+.row-item{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:6px 16px;border-top:.5px solid var(--line)}
+.row-item:first-child{border-top:0}
+.row-item label{flex:1;min-width:0}
+.row-item label small{display:block;font-size:13px;color:var(--muted)}
+.rv{display:flex;align-items:center;gap:8px}
+.unit{color:var(--muted)}
+.slider-row{padding:2px 16px 14px}
+output{font-weight:600}
+
+/* controls */
+.btn{appearance:none;border:0;border-radius:12px;min-height:44px;padding:0 18px;font:600 16px var(--font);cursor:pointer;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.danger{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}
+.btn:active,.link:active{opacity:.6}
+.link{appearance:none;background:none;border:0;color:var(--accent);font:500 16px var(--font);min-height:44px;min-width:44px;padding:0 8px;cursor:pointer}
+input[type=text],input[type=number],input[type=time],input[type=datetime-local],select{font:400 17px var(--font);color:var(--ink);background:var(--fill);border:0;border-radius:10px;min-height:44px;padding:0 12px;min-width:0;width:100%}
+.row-item input[type=time],.row-item input[type=number]{width:auto;max-width:130px;text-align:right}
+input[type=range]{width:100%;accent-color:var(--accent);min-height:32px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field label{font-size:13px;color:var(--muted)}
+
+/* now tab */
+.hero{display:flex;justify-content:center;padding:22px 16px 18px}
+.gauge{display:flex;align-items:center;gap:20px}
+.gauge-text{position:relative}
+.now-num{font:700 64px/1 var(--font-round);letter-spacing:-.02em}
+.now-num small{font:500 20px var(--font);letter-spacing:0;color:var(--muted);margin-left:6px}
+.now-label{color:var(--muted);font-size:15px;margin-top:4px}
+.pill{display:inline-block;margin-top:10px;padding:5px 12px;border-radius:99px;font:600 15px var(--font);background:color-mix(in srgb,currentColor 14%,transparent)}
+.pill.good{color:var(--good)}.pill.warn{color:var(--warn)}.pill.bad{color:var(--bad)}
+.beaker{width:128px;height:auto;flex:none;overflow:visible}
+.beaker .glass-fill{fill:color-mix(in srgb,var(--muted) 10%,var(--surface))}
 .beaker .glass-line{fill:none;stroke:var(--muted);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .beaker .tick{stroke:var(--muted);stroke-width:1.5;opacity:.7}
-.beaker text{font:500 8px var(--font-mono);fill:var(--muted)}
+.beaker text{font:500 8px var(--font);fill:var(--muted)}
 .liquid-g{transition:transform 1.5s cubic-bezier(.25,.8,.25,1)}
 .wave{animation:wave 2.6s linear infinite}
 .wave2{animation:wave 4.1s linear infinite reverse}
 @keyframes wave{to{transform:translateX(-60px)}}
-@media (prefers-reduced-motion:reduce){.wave,.wave2{animation:none}.liquid-g{transition:none}}
-.now-num{font:600 76px/1 var(--font-mono);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.now-num small{font:500 22px var(--font-body);letter-spacing:0;color:var(--muted);margin-left:6px}
-.now-label{color:var(--muted);font-size:14px;margin-top:4px}
-.pill{display:inline-block;margin-top:10px;padding:3px 11px;border-radius:99px;font-weight:600;font-size:13px;border:1.5px solid currentColor}
-.pill.good{color:var(--good)}.pill.warn{color:var(--warn)}.pill.bad{color:var(--bad)}
-.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.fact{border-left:3px solid var(--line);padding-left:12px;min-width:0}
-.fact.good{border-color:var(--good)}.fact.warn{border-color:var(--warn)}.fact.bad{border-color:var(--bad)}
-.fact .k{font-size:12px;color:var(--muted);line-height:1.3}
-.fact .v{font:600 22px/1.2 var(--font-mono);font-variant-numeric:tabular-nums;margin-top:2px}
-.fact .s{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.3}
+.float-mg{position:absolute;left:0;top:-6px;font:600 20px var(--font-round);color:var(--caf-ink);pointer-events:none}
+.fact{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:.5px solid var(--line)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--muted);flex:none}
+.fact.good .dot{background:var(--good)}.fact.warn .dot{background:var(--warn)}.fact.bad .dot{background:var(--bad)}
+.ft{flex:1;min-width:0}
+.fact .k{font-size:17px;line-height:1.25}
+.fact .s{font-size:13px;color:var(--muted);line-height:1.3}
+.fact .v{font:600 20px var(--font-round);text-align:right;white-space:nowrap}
+.presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px 16px 16px}
+.preset{appearance:none;border:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:60px;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--ink);cursor:pointer;font-family:var(--font);transition:transform .12s ease}
+.preset:active{transform:scale(.97)}
+.preset b{font-weight:600;font-size:16px}
+.preset span{font-size:13px;color:var(--muted)}
+details.more{border-top:.5px solid var(--line)}
+details.more summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 16px;color:var(--accent);font-weight:500;cursor:pointer}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::after{content:"\203A";font-size:24px;color:var(--muted);transition:transform .2s ease}
+details.more[open] summary::after{transform:rotate(90deg)}
+#custom{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;padding:0 16px 16px;align-items:end}
+#custom .btn{grid-column:1/-1}
 
-/* chart */
-.chart-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
-.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+/* chart tab */
+.chart-card{padding:16px 12px 12px}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--muted);flex-wrap:wrap;padding:0 4px 8px}
 .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
 .chart{width:100%;height:auto;display:block}
-.chart text{font:500 11px var(--font-mono);fill:var(--muted)}
+.chart text{font:500 11px var(--font);fill:var(--muted)}
 .chart .grid-l{stroke:var(--line);stroke-width:1}
-.chart .axis-t{fill:var(--muted)}
-.fine{font-size:12px;color:var(--muted);margin:8px 0 0}
 
-/* log */
-.log{list-style:none;margin:0;padding:0}
-.log li{display:grid;grid-template-columns:96px minmax(0,1fr) auto auto auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
-.log .ed{border:0;background:transparent;color:var(--muted);font-size:13px;text-decoration:underline;padding:2px 6px;border-radius:6px}
-.log .ed:hover{color:var(--accent)}
-.log li.editing{display:block;padding:12px 0}
-.edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.edit-actions{grid-column:1/-1;display:flex;gap:8px}
-.field[hidden]{display:none}
-select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-width:0;width:100%}
-input[type=datetime-local]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-width:0;width:100%}
-.gauge-text{position:relative}
-.float-mg{position:absolute;left:0;top:-6px;font:600 20px var(--font-mono);color:var(--caf);pointer-events:none}
-.log li:first-child{border-top:0}
-.log .t{font:500 13px var(--font-mono);color:var(--muted)}
-.log .n{overflow-wrap:anywhere}
-.log .m{font:600 14px var(--font-mono);font-variant-numeric:tabular-nums}
-.log .x{border:0;background:transparent;color:var(--muted);font-size:20px;line-height:1;padding:2px 8px;border-radius:6px}
-.log .x:hover{color:var(--bad)}
-.empty{color:var(--muted);font-size:14px;margin:0}
-
-/* side */
-.presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.preset{display:flex;justify-content:space-between;align-items:baseline;gap:6px;text-align:left;padding:9px 11px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:8px}
-.preset:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
-.preset b{font-weight:500;font-size:14px}
-.preset span{font:500 12px var(--font-mono);color:var(--muted);white-space:nowrap}
-.row{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
-.field{display:flex;flex-direction:column;gap:4px;min-width:0}
-.field label{font-size:12px;color:var(--muted)}
-input[type=text],input[type=number],input[type=time]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-width:0;width:100%}
-input[type=range]{width:100%;accent-color:var(--accent)}
-.sep{height:1px;background:var(--line);margin:16px 0}
-.settings{display:grid;gap:14px}
-.range-head{display:flex;justify-content:space-between;font-size:14px}
-.range-head output{font:600 14px var(--font-mono)}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.meter{height:10px;border-radius:6px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
-.meter>div{height:100%;background:var(--good);width:0}
+/* history tab */
+.total{display:flex;justify-content:space-between;align-items:baseline;padding:16px 16px 10px}
+.total b{font:700 34px var(--font-round)}
+.total span{font-size:15px;color:var(--muted)}
+.meter{height:10px;margin:0 16px;border-radius:6px;background:var(--fill);overflow:hidden}
+.meter>div{height:100%;background:var(--good);width:0;border-radius:6px}
 .meter>div.warn{background:var(--warn)}.meter>div.bad{background:var(--bad)}
-.total{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
-.total b{font:600 24px var(--font-mono);font-variant-numeric:tabular-nums}
-.total span{font-size:13px;color:var(--muted)}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#total-note{margin:0;padding:10px 16px 16px;font-size:13px;color:var(--muted)}
+.log{list-style:none;margin:0;padding:0}
+.log li{display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 6px 6px 16px;border-top:.5px solid var(--line)}
+.log li:first-child{border-top:0}
+.lmain{flex:1;min-width:0}
+.log .n{overflow-wrap:anywhere}
+.log .t{font-size:13px;color:var(--muted)}
+.log .m{font-weight:600}
+.log li.empty{display:block;padding:16px;color:var(--muted);font-size:15px}
+.log li.editing{display:block;padding:14px 16px}
+.edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.edit-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.edit-actions .danger{margin-left:auto}
 
-@media (max-width:900px){
-  .grid{grid-template-columns:minmax(0,1fr)}
-  .hero{grid-template-columns:minmax(0,1fr);gap:16px}
-  .now-num{font-size:64px}
-}
-@media (max-width:520px){
-  .facts{grid-template-columns:minmax(0,1fr)}
-  .log li{grid-template-columns:78px minmax(0,1fr) auto auto auto;gap:4px}
+@media (max-width:420px){
+  .gauge{gap:12px}
+  .now-num{font-size:54px}
+  .beaker{width:108px}
   .edit-grid{grid-template-columns:minmax(0,1fr)}
 }
+@media (prefers-reduced-motion:reduce){.wave,.wave2{animation:none}.liquid-g{transition:none}}
 @media (prefers-reduced-motion:no-preference){
+  .panel:not([hidden]){animation:fadein .22s ease}
   .meter>div{transition:width .4s ease}
 }
+@keyframes fadein{from{opacity:0}to{opacity:1}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
+<div class="app">
+  <header class="titlebar">
     <h1>Halflife</h1>
-    <span class="tag">Log what you drink. See what is still in your system.</span>
+    <p class="tagline">Log what you drink. See what is still in your system.</p>
   </header>
 
-  <div class="grid">
-    <div class="main">
-      <div class="banner" id="banner" hidden>
-        <span>These are example drinks so you can see how the chart works.</span>
-        <button class="btn" id="clear-examples" type="button">Clear examples</button>
-      </div>
+  <div class="tabbar-wrap">
+    <div class="tabbar" role="tablist" aria-label="Sections">
+      <button class="tab" role="tab" id="tab-now" aria-controls="panel-now" aria-selected="true" type="button">Now</button>
+      <button class="tab" role="tab" id="tab-chart" aria-controls="panel-chart" aria-selected="false" tabindex="-1" type="button">Chart</button>
+      <button class="tab" role="tab" id="tab-history" aria-controls="panel-history" aria-selected="false" tabindex="-1" type="button">History</button>
+      <button class="tab" role="tab" id="tab-sleep" aria-controls="panel-sleep" aria-selected="false" tabindex="-1" type="button">Settings</button>
+    </div>
+  </div>
 
-      <section class="card" aria-labelledby="h-now">
-        <h2 id="h-now">Right now</h2>
+  <div class="banner" id="banner" hidden>
+    <span>These are example drinks so you can see how it works.</span>
+    <button class="link" id="clear-examples" type="button">Clear examples</button>
+  </div>
+
+  <main>
+    <!-- NOW -->
+    <section class="panel" id="panel-now" role="tabpanel" aria-labelledby="tab-now" tabindex="0">
+      <h2 class="group-h">Right now</h2>
+      <div class="card">
         <div class="hero">
           <div class="gauge">
             <svg class="beaker" id="beaker" viewBox="-10 -26 140 190" role="img" aria-label="Beaker showing how full your body is with caffeine, out of 400 milligrams">
@@ -185,10 +209,10 @@ input[type=range]{width:100%;accent-color:var(--accent)}
               </defs>
               <path class="glass-fill" d="M22 10 V112 Q22 148 60 148 Q98 148 98 112 V10 Z"/>
               <g clip-path="url(#glass-clip)">
-                <g id="liquid" class="liquid-g" style="transform:translateY(150px)">
+                <g id="liquid" class="liquid-g" style="transform:translateY(150px)"><g id="tilt-g">
                   <g class="wave2"><path d="M-60 8 q15 -7 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 V220 H-60 Z" fill="var(--caf)" opacity=".45"/></g>
                   <g class="wave"><path d="M-60 6 q15 -7 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 V220 H-60 Z" fill="url(#liq)"/></g>
-                  <g id="bubbles"></g>
+                  <g id="bubbles"></g></g>
                 </g>
               </g>
               <g id="ticks"></g>
@@ -202,80 +226,81 @@ input[type=range]{width:100%;accent-color:var(--accent)}
               <span class="pill good" id="status">Clear to sleep</span>
             </div>
           </div>
-          <div class="facts" id="facts"></div>
         </div>
-      </section>
+        <div id="facts"></div>
+      </div>
 
-      <section class="card" aria-labelledby="h-chart">
-        <div class="chart-head">
-          <h2 id="h-chart">Caffeine over the next day</h2>
-          <div class="legend">
-            <span><i style="background:var(--caf)"></i>Caffeine</span>
-            <span><i style="background:var(--good)"></i>Sleep threshold</span>
-            <span><i style="background:var(--sleep)"></i>Bedtime</span>
-          </div>
+      <h2 class="group-h">Log a drink</h2>
+      <div class="card">
+        <div class="row-item">
+          <label for="when">Time<small>Leave empty to log it now</small></label>
+          <span class="rv"><input type="time" id="when"><button class="btn" type="button" id="when-now">Now</button></span>
         </div>
-        <div id="chart"></div>
-        <p class="fine">Estimates only. Each drink counts as soon as you log it, then halves every half-life. Real bodies vary a lot.</p>
-      </section>
+        <div class="presets" id="presets" style="border-top:.5px solid var(--line)"></div>
+        <details class="more">
+          <summary>Something else</summary>
+          <form id="custom" autocomplete="off">
+            <div class="field"><label for="c-name">Name</label><input type="text" id="c-name" placeholder="Optional"></div>
+            <div class="field"><label for="c-mg">Caffeine, mg</label><input type="number" id="c-mg" min="1" max="1000" inputmode="numeric" placeholder="80"></div>
+            <button class="btn primary" type="submit">Add drink</button>
+          </form>
+        </details>
+      </div>
+      <p class="foot">Amounts are typical estimates. You can change any logged drink from the History tab.</p>
+      <div class="sr" role="status" aria-live="polite" id="live" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap"></div>
+    </section>
 
-      <section class="card" aria-labelledby="h-log">
-        <h2 id="h-log">Recent drinks</h2>
-        <ul class="log" id="log"></ul>
-      </section>
-    </div>
-
-    <div class="side">
-      <section class="card" aria-labelledby="h-add">
-        <h2 id="h-add">Log a drink</h2>
-        <div class="field" style="margin-bottom:12px">
-          <label for="when">Time (leave empty for now)</label>
-          <div class="row" style="align-items:center">
-            <input type="time" id="when" style="flex:1">
-            <button class="btn" type="button" id="when-now">Now</button>
-          </div>
+    <!-- CHART -->
+    <section class="panel" id="panel-chart" role="tabpanel" aria-labelledby="tab-chart" tabindex="0" hidden>
+      <h2 class="group-h">Caffeine over the next day</h2>
+      <div class="card chart-card">
+        <div class="legend">
+          <span><i style="background:var(--caf)"></i>Caffeine</span>
+          <span><i style="background:var(--good)"></i>Sleep threshold</span>
+          <span><i style="background:var(--sleep)"></i>Bedtime</span>
         </div>
-        <div class="presets" id="presets"></div>
-        <p class="fine">Amounts are typical estimates. Tap Edit on any logged drink to change its time, type or caffeine.</p>
-        <div class="sep"></div>
-        <form id="custom" class="row" autocomplete="off">
-          <div class="field" style="flex:2 1 120px">
-            <label for="c-name">Something else</label>
-            <input type="text" id="c-name" placeholder="Name (optional)">
-          </div>
-          <div class="field" style="flex:1 1 70px">
-            <label for="c-mg">Caffeine, mg</label>
-            <input type="number" id="c-mg" min="1" max="1000" inputmode="numeric" placeholder="80">
-          </div>
-          <button class="btn primary" type="submit">Add</button>
-        </form>
-        <div class="sr" role="status" aria-live="polite" id="live"></div>
-      </section>
+        <div id="chart-svg"></div>
+      </div>
+      <p class="foot">Estimates only. Each drink counts as soon as you log it, then halves every half-life. Real bodies vary a lot.</p>
+    </section>
 
-      <section class="card" aria-labelledby="h-total">
-        <h2 id="h-total">Last 24 hours</h2>
+    <!-- HISTORY -->
+    <section class="panel" id="panel-history" role="tabpanel" aria-labelledby="tab-history" tabindex="0" hidden>
+      <h2 class="group-h">Last 24 hours</h2>
+      <div class="card">
         <div class="total"><b id="total-mg">0 mg</b><span id="total-of">of 400 mg</span></div>
         <div class="meter" aria-hidden="true"><div id="total-bar"></div></div>
-        <p class="fine" id="total-note"></p>
-      </section>
+        <p id="total-note"></p>
+      </div>
 
-      <section class="card" aria-labelledby="h-set">
-        <h2 id="h-set">Your sleep settings</h2>
-        <div class="settings">
-          <div>
-            <div class="range-head"><label for="hl">Caffeine half-life</label><output id="hl-out" for="hl">5 h</output></div>
-            <input type="range" id="hl" min="3" max="8" step="0.5" value="5">
-            <p class="fine" style="margin-top:4px">About 5 hours is typical. Slower if you smoke less, take the pill, or are pregnant; faster if you smoke.</p>
-          </div>
-          <div class="two">
-            <div class="field"><label for="bed">Bedtime</label><input type="time" id="bed" value="23:00"></div>
-            <div class="field"><label for="thr">Sleep threshold, mg</label><input type="number" id="thr" min="0" max="300" value="50"></div>
-          </div>
-          <div class="field"><label for="lim">Daily limit, mg</label><input type="number" id="lim" min="50" max="1000" value="400"></div>
-        </div>
-      </section>
-    </div>
-  </div>
+      <h2 class="group-h">Recent drinks</h2>
+      <div class="card"><ul class="log" id="log"></ul></div>
+      <p class="foot">Showing the last 48 hours. Tap Edit to change a drink's type, caffeine or time, or to delete it.</p>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="panel" id="panel-sleep" role="tabpanel" aria-labelledby="tab-sleep" tabindex="0" hidden>
+      <h2 class="group-h">Caffeine half-life</h2>
+      <div class="card">
+        <div class="row-item"><label for="hl">Half-life</label><output id="hl-out" for="hl">5 h</output></div>
+        <div class="slider-row"><input type="range" id="hl" min="3" max="8" step="0.5" value="5"></div>
+      </div>
+      <p class="foot">How long your body takes to clear half the caffeine. Around 5 hours is typical. It is longer if you are pregnant or take the contraceptive pill, and shorter if you smoke.</p>
+
+      <h2 class="group-h">Sleep</h2>
+      <div class="card">
+        <div class="row-item"><label for="bed">Bedtime</label><input type="time" id="bed" value="23:00"></div>
+        <div class="row-item"><label for="thr">Sleep threshold</label><span class="rv"><input type="number" id="thr" min="0" max="300" inputmode="numeric" value="50"><span class="unit">mg</span></span></div>
+      </div>
+      <p class="foot">The most caffeine you are happy to still have in your system at bedtime. The chart, the status and the latest cup time all use these two values.</p>
+
+      <h2 class="group-h">Limit</h2>
+      <div class="card">
+        <div class="row-item"><label for="lim">Daily limit</label><span class="rv"><input type="number" id="lim" min="50" max="1000" inputmode="numeric" value="400"><span class="unit">mg</span></span></div>
+      </div>
+      <p class="foot">The ceiling for the last 24 hours bar on the History tab. 400 mg is a commonly quoted guide for healthy adults.</p>
+    </section>
+  </main>
 </div>
 
 <script>
@@ -289,7 +314,8 @@ input[type=range]{width:100%;accent-color:var(--accent)}
     {n:'Black tea',d:'1 cup',mg:47},
     {n:'Energy drink',d:'250 ml',mg:80}
   ];
-  var DEF={hl:5,bed:'23:00',thr:50,lim:400};
+  var TABS=['now','chart','history','sleep'];
+  var DEF={hl:5,bed:'23:00',thr:50,lim:400,tilt:false};
   var state={entries:[],settings:Object.assign({},DEF)};
 
   function $(id){return document.getElementById(id)}
@@ -448,6 +474,46 @@ input[type=range]{width:100%;accent-color:var(--accent)}
     }
   }
 
+  /* tilt: the liquid surface stays level while the glass turns with the phone */
+  var tilt={on:false,target:0,cur:0,raf:0,sgn:0,got:false,timer:0};
+  function tiltFrame(){
+    tilt.cur+=(tilt.target-tilt.cur)*0.14;
+    if(Math.abs(tilt.target-tilt.cur)<0.05)tilt.cur=tilt.target;
+    $('tilt-g').setAttribute('transform','rotate('+(-tilt.cur).toFixed(2)+' 60 0)');
+    tilt.raf=(tilt.cur===tilt.target)?0:requestAnimationFrame(tiltFrame);
+  }
+  function tiltKick(){if(!tilt.raf)tilt.raf=requestAnimationFrame(tiltFrame)}
+  function onMotion(e){
+    var a=e.accelerationIncludingGravity;
+    if(!a||a.x==null||a.y==null)return;
+    tilt.got=true;
+    if(!tilt.sgn&&Math.abs(a.y)>5)tilt.sgn=a.y>0?1:-1;
+    if(!tilt.sgn)return;
+    var ax=a.x*tilt.sgn, ay=a.y*tilt.sgn;
+    var deg=Math.atan2(-ax,ay)*180/Math.PI;
+    if(Math.hypot(ax,ay)<4||Math.abs(deg)>65)deg=0;
+    tilt.target=Math.max(-40,Math.min(40,deg));
+    tiltKick();
+  }
+  function tiltStop(){
+    tilt.on=false;
+    window.removeEventListener('devicemotion',onMotion);
+    clearTimeout(tilt.timer);
+    tilt.target=0;tiltKick();
+  }
+  function tiltStart(){
+    var DM=window.DeviceMotionEvent;
+    if(!DM||tilt.on)return;
+    var ask;
+    try{ask=typeof DM.requestPermission==='function'?DM.requestPermission():Promise.resolve('granted')}
+    catch(e){return}
+    ask.then(function(r){
+      if(r!=='granted')return;
+      tilt.on=true;tilt.got=false;tilt.sgn=0;
+      window.addEventListener('devicemotion',onMotion);
+    },function(){});
+  }
+
   /* render */
   function render(){
     var now=Date.now(), S=state.settings, thr=+S.thr, lim=+S.lim;
@@ -469,10 +535,10 @@ input[type=range]{width:100%;accent-color:var(--accent)}
     else facts.push({c:cls,k:'Under threshold from',v:hm(new Date(ct)),s:dayWord(new Date(ct))+', in '+dur(ct-now)});
     var lc=latestCup(now,bed,95);
     if(lc.any)facts.push({c:'good',k:'Latest 95 mg cup',v:'Any time',s:'Still under threshold at bedtime'});
-    else if(lc.none)facts.push({c:'bad',k:'Latest 95 mg cup',v:'None before bed',s:'Another cup would keep you over'});
+    else if(lc.none)facts.push({c:'bad',k:'Latest 95 mg cup',v:'None',s:'Another cup would keep you over at bedtime'});
     else facts.push({c:'good',k:'Latest 95 mg cup',v:hm(new Date(lc.t)),s:dayWord(new Date(lc.t))+', in '+dur(lc.t-now)});
     $('facts').innerHTML=facts.map(function(f){
-      return '<div class="fact '+f.c+'"><div class="k">'+f.k+'</div><div class="v">'+esc(f.v)+'</div><div class="s">'+esc(f.s)+'</div></div>';
+      return '<div class="fact '+f.c+'"><span class="dot"></span><div class="ft"><div class="k">'+f.k+'</div><div class="s">'+esc(f.s)+'</div></div><div class="v">'+esc(f.v)+'</div></div>';
     }).join('');
 
     drawChart(now,bed,atBed);
@@ -493,11 +559,11 @@ input[type=range]{width:100%;accent-color:var(--accent)}
     var cut=now-48*HOUR;
     var list=state.entries.filter(function(e){return e.t>cut}).sort(function(a,b){return b.t-a.t});
     var ul=$('log');
-    if(!list.length){ul.innerHTML='<li style="display:block"><p class="empty">Nothing logged in the last 48 hours. Tap a drink to add one.</p></li>';return}
+    if(!list.length){ul.innerHTML='<li class="empty">Nothing logged in the last 48 hours. Go to the Now tab and tap a drink to add one.</li>';return}
     ul.innerHTML=list.map(function(e){
       var d=new Date(e.t);
       if(e.id===editingId)return editRow(e);
-      return '<li><span class="t">'+dayWord(d)+' '+hm(d)+'</span><span class="n">'+esc(e.name)+(e.ex?' <span class="tag">(example)</span>':'')+'</span><span class="m">'+Math.round(e.mg)+' mg</span><button class="ed" type="button" data-id="'+esc(e.id)+'" aria-label="Edit '+esc(e.name)+' at '+hm(d)+'">Edit</button><button class="x" type="button" data-id="'+esc(e.id)+'" aria-label="Remove '+esc(e.name)+' at '+hm(d)+'">&times;</button></li>';
+      return '<li><div class="lmain"><div class="n">'+esc(e.name)+(e.ex?' <span class="t">(example)</span>':'')+'</div><div class="t">'+dayWord(d)+' '+hm(d)+'</div></div><span class="m">'+Math.round(e.mg)+' mg</span><button class="link ed" type="button" data-id="'+esc(e.id)+'" aria-label="Edit '+esc(e.name)+' at '+hm(d)+'">Edit</button></li>';
     }).join('');
   }
   function toLocal(t){
@@ -510,9 +576,9 @@ input[type=range]{width:100%;accent-color:var(--accent)}
     return '<li class="editing" data-id="'+esc(e.id)+'"><div class="edit-grid">'+
       '<div class="field"><label for="ed-type">Drink</label><select id="ed-type">'+opts+'<option value="__custom"'+(known?'':' selected')+'>Other</option></select></div>'+
       '<div class="field" id="ed-name-wrap"'+(known?' hidden':'')+'><label for="ed-name">Name</label><input type="text" id="ed-name" value="'+esc(e.name)+'"></div>'+
-      '<div class="field"><label for="ed-mg">Caffeine, mg</label><input type="number" id="ed-mg" min="1" max="1000" value="'+Math.round(e.mg)+'"></div>'+
+      '<div class="field"><label for="ed-mg">Caffeine, mg</label><input type="number" id="ed-mg" min="1" max="1000" inputmode="numeric" value="'+Math.round(e.mg)+'"></div>'+
       '<div class="field"><label for="ed-when">Date and time</label><input type="datetime-local" id="ed-when" value="'+toLocal(e.t)+'"></div>'+
-      '<div class="edit-actions"><button class="btn primary save" type="button">Save</button><button class="btn cancel" type="button">Cancel</button></div>'+
+      '<div class="edit-actions"><button class="btn primary save" type="button">Save</button><button class="btn cancel" type="button">Cancel</button><button class="btn danger del" type="button">Delete</button></div>'+
       '</div></li>';
   }
 
@@ -544,7 +610,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
     var area=path(pts)+' L'+X(pts[pts.length-1][0]).toFixed(1)+' '+Y(0)+' L'+X(pts[0][0]).toFixed(1)+' '+Y(0)+' Z';
     var out='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Estimated caffeine level in mg from 6 hours ago to bedtime and beyond">';
     out+=g;
-    out+='<path d="'+area+'" fill="var(--caf)" opacity=".14"/>';
+    out+='<path d="'+area+'" fill="var(--caf)" opacity=".16"/>';
     out+='<line x1="'+ml+'" x2="'+(W-mr)+'" y1="'+Y(thr)+'" y2="'+Y(thr)+'" stroke="var(--good)" stroke-width="1.5" stroke-dasharray="6 4"/>';
     out+='<text x="'+(ml+6)+'" y="'+(Y(thr)-5)+'" style="fill:var(--good)">'+thr+' mg sleep threshold</text>';
     out+='<path d="'+path(past)+'" fill="none" stroke="var(--caf)" stroke-width="2.5" stroke-linejoin="round"/>';
@@ -567,7 +633,24 @@ input[type=range]{width:100%;accent-color:var(--accent)}
       out+='<g><title>'+esc(e.name)+', '+Math.round(e.mg)+' mg at '+hm(new Date(e.t))+'</title><circle cx="'+X(e.t)+'" cy="'+(mt+ph)+'" r="5" fill="var(--surface)" stroke="var(--caf)" stroke-width="2"/></g>';
     });
     out+='</svg>';
-    $('chart').innerHTML=out;
+    $('chart-svg').innerHTML=out;
+  }
+
+  /* tabs */
+  function showTab(name,focus){
+    if(TABS.indexOf(name)<0)return;
+    TABS.forEach(function(n){
+      var on=n===name, t=$('tab-'+n);
+      t.setAttribute('aria-selected',on?'true':'false');
+      t.tabIndex=on?0:-1;
+      $('panel-'+n).hidden=!on;
+    });
+    if(focus)$('tab-'+name).focus();
+    if(window.scrollY>0)window.scrollTo(0,0);
+  }
+  function tabFromHash(){
+    var h=(location.hash||'').replace('#','');
+    return TABS.indexOf(h)>=0?h:null;
   }
 
   /* actions */
@@ -601,8 +684,29 @@ input[type=range]{width:100%;accent-color:var(--accent)}
     $('hl').value=s.hl;$('bed').value=s.bed;$('thr').value=s.thr;$('lim').value=s.lim;
     $('hl-out').textContent=s.hl+' h';
 
+    TABS.forEach(function(n,i){
+      $('tab-'+n).addEventListener('click',function(){
+        showTab(n);
+        try{if(location.hash!=='#'+n)location.hash=n}catch(e){}
+      });
+    });
+    $('tab-now').parentNode.addEventListener('keydown',function(e){
+      var i=TABS.indexOf((document.activeElement.id||'').replace('tab-',''));
+      if(i<0)return;
+      var j=null;
+      if(e.key==='ArrowRight')j=(i+1)%TABS.length;
+      else if(e.key==='ArrowLeft')j=(i+TABS.length-1)%TABS.length;
+      else if(e.key==='Home')j=0;
+      else if(e.key==='End')j=TABS.length-1;
+      if(j===null)return;
+      e.preventDefault();showTab(TABS[j],true);
+      try{location.hash=TABS[j]}catch(x){}
+    });
+    window.addEventListener('hashchange',function(){var n=tabFromHash();if(n)showTab(n)});
+    var first=tabFromHash();if(first&&first!=='now')showTab(first);
+
     $('presets').innerHTML=DRINKS.map(function(d,i){
-      return '<button class="preset" type="button" data-i="'+i+'"><b>'+esc(d.n)+'</b><span>'+d.mg+' mg</span></button>';
+      return '<button class="preset" type="button" data-i="'+i+'"><b>'+esc(d.n)+'</b><span>'+d.mg+' mg &middot; '+esc(d.d)+'</span></button>';
     }).join('');
     $('presets').addEventListener('click',function(e){
       var b=e.target.closest('.preset');if(!b)return;
@@ -618,11 +722,12 @@ input[type=range]{width:100%;accent-color:var(--accent)}
     $('when-now').addEventListener('click',function(){$('when').value='';$('when').dispatchEvent(new Event('input',{bubbles:true}))});
     $('log').addEventListener('click',function(e){
       var b=e.target.closest('button');if(!b)return;
-      if(b.classList.contains('x')){
-        var id=b.getAttribute('data-id');
-        if(editingId===id)editingId=null;
+      if(b.classList.contains('del')){
+        var id=b.closest('li').getAttribute('data-id');
+        editingId=null;
         state.entries=state.entries.filter(function(x){return x.id!==id});
         save();render();drawLog(Date.now());
+        $('live').textContent='Drink deleted';
       }else if(b.classList.contains('ed')){
         editingId=b.getAttribute('data-id');drawLog(Date.now());
         var f=$('ed-type');if(f)f.focus();
@@ -666,6 +771,16 @@ input[type=range]{width:100%;accent-color:var(--accent)}
     }
     setting('hl','hl',function(){$('hl-out').textContent=state.settings.hl+' h'});
     setting('bed','bed');setting('thr','thr');setting('lim','lim');
+    /* tilt is always on. iPhone Safari only allows the motion permission after a tap, so ask on the first tap. */
+    var DM=window.DeviceMotionEvent;
+    if(DM){
+      if(typeof DM.requestPermission==='function'){
+        document.addEventListener('click',function once(){
+          document.removeEventListener('click',once);
+          tiltStart();
+        });
+      }else tiltStart();
+    }
     buildTicks();
     render();
     setInterval(render,30000);
