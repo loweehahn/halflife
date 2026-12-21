@@ -529,11 +529,17 @@ details.more[open] summary::after{transform:rotate(90deg)}
     for(var i=0;i<28;i++){var mid=(lo+hi)/2;if(areaFor(mid,m)>A)lo=mid;else hi=mid}
     return (lo+hi)/2;
   }
+  /* A thin layer of liquid is shallow and heavily damped: ripples must stay small compared with its depth,
+     and it should settle quickly instead of swinging like a full glass. */
+  function ampCap(){
+    var depth=Math.max(0,BOTTOM-(yFor(lastLevel||0)+6));
+    return Math.min(tilt.A,depth*0.1);
+  }
   function paintLiquid(){
-    var v1=$('wv1'), v2=$('wv2'), dy=0;
+    var v1=$('wv1'), v2=$('wv2'), dy=0, Ae=ampCap();
     if(lastLevel!==null&&Math.abs(tilt.cur)>0.05)dy=poolY(lastLevel,tilt.cur)-(yFor(lastLevel)+6);
-    v1.firstElementChild.setAttribute('d',waveD(6,tilt.A));
-    v2.firstElementChild.setAttribute('d',waveD(8,tilt.A*0.7));
+    v1.firstElementChild.setAttribute('d',waveD(6,Ae));
+    v2.firstElementChild.setAttribute('d',waveD(8,Ae*0.7));
     v1.setAttribute('transform','translate('+(-(tilt.ph%60)).toFixed(2)+' 0)');
     v2.setAttribute('transform','translate('+(-60+((tilt.ph*0.7)%60)).toFixed(2)+' 0)');
     $('tilt-g').setAttribute('transform','translate(0 '+dy.toFixed(2)+') rotate('+(-tilt.cur).toFixed(2)+' 60 6)');
@@ -541,13 +547,13 @@ details.more[open] summary::after{transform:rotate(90deg)}
   function liquidStep(ts){
     var dt=tilt.last?Math.min(0.032,(ts-tilt.last)/1000):0.016;
     tilt.last=ts;
-    var k=60, c=reduce?18:7;
+    var fill=Math.min(1,(lastLevel||0)/FULL), k=60, c=reduce?18:7+9*(1-Math.sqrt(fill));
     tilt.vel+=(k*(tilt.target-tilt.cur)-c*tilt.vel)*dt;
     tilt.vel=Math.max(-400,Math.min(400,tilt.vel));
     tilt.cur+=tilt.vel*dt;
     var want=reduce?0:Math.min(4,Math.abs(tilt.vel)*0.05);
-    tilt.A+=(want>tilt.A?0.25:Math.min(1,dt*1.6))*(want-tilt.A);
-    tilt.ph+=dt*(10+tilt.A*25);
+    tilt.A+=(want>tilt.A?0.25:Math.min(1,dt*(1.6+3*(1-Math.sqrt(fill)))))*(want-tilt.A);
+    tilt.ph+=dt*(10+ampCap()*25);
     var active=Math.abs(tilt.target-tilt.cur)>0.02||Math.abs(tilt.vel)>0.2||tilt.A>0.02;
     if(!active){tilt.cur=tilt.target;tilt.vel=0;tilt.A=0;tilt.raf=0;tilt.last=0}
     paintLiquid();
