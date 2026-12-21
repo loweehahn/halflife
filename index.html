@@ -505,13 +505,38 @@ details.more[open] summary::after{transform:rotate(90deg)}
     for(var i=0;i<8;i++)d+=' t30 0';
     return d+' V220 H-60 Z';
   }
+  /* Volume-keeping tilt. The old version just rotated the liquid about its resting surface, so a thin layer
+     swung up the wall as a huge wedge (and could "spill" when nearly empty). Now the surface is shifted so the
+     amount of liquid inside the glass stays the same at every angle: a little liquid pools in the low corner. */
+  var GX=[], GB=[];
+  (function(){
+    for(var x=22.5;x<98;x+=1){
+      var xx=x<=60?x:120-x, t=Math.sqrt(Math.max(0,(xx-22)/38));
+      GX.push(x);GB.push(112+72*t-36*t*t);
+    }
+  })();
+  function areaFor(y0,m){
+    var s=0;
+    for(var i=0;i<GX.length;i++){var d=GB[i]-(y0+m*(GX[i]-60));if(d>0)s+=d}
+    return s;
+  }
+  function poolY(level,deg){
+    var ys=yFor(level)+6, m=Math.tan(Math.abs(deg)*Math.PI/180);
+    if(m<0.001)return ys;
+    var A=areaFor(ys,0);
+    if(A<1)return ys;
+    var lo=-600, hi=600;
+    for(var i=0;i<28;i++){var mid=(lo+hi)/2;if(areaFor(mid,m)>A)lo=mid;else hi=mid}
+    return (lo+hi)/2;
+  }
   function paintLiquid(){
-    var v1=$('wv1'), v2=$('wv2');
+    var v1=$('wv1'), v2=$('wv2'), dy=0;
+    if(lastLevel!==null&&Math.abs(tilt.cur)>0.05)dy=poolY(lastLevel,tilt.cur)-(yFor(lastLevel)+6);
     v1.firstElementChild.setAttribute('d',waveD(6,tilt.A));
     v2.firstElementChild.setAttribute('d',waveD(8,tilt.A*0.7));
     v1.setAttribute('transform','translate('+(-(tilt.ph%60)).toFixed(2)+' 0)');
     v2.setAttribute('transform','translate('+(-60+((tilt.ph*0.7)%60)).toFixed(2)+' 0)');
-    $('tilt-g').setAttribute('transform','rotate('+(-tilt.cur).toFixed(2)+' 60 0)');
+    $('tilt-g').setAttribute('transform','translate(0 '+dy.toFixed(2)+') rotate('+(-tilt.cur).toFixed(2)+' 60 6)');
   }
   function liquidStep(ts){
     var dt=tilt.last?Math.min(0.032,(ts-tilt.last)/1000):0.016;
@@ -537,16 +562,18 @@ details.more[open] summary::after{transform:rotate(90deg)}
      never changed by this. */
   function checkSpill(){
     if(reduce||spill.draining||lastLevel===null||lastLevel<5)return;
-    var ys=yFor(lastLevel), lim=Math.atan((ys-10)/38)*180/Math.PI, a=Math.abs(tilt.cur);
+    var a=Math.abs(tilt.cur);
     if(!spill.armed){
-      if(a<lim*0.5&&Date.now()>spill.until)spill.armed=true;
+      if(a<20&&Date.now()>spill.until)spill.armed=true;
       return;
     }
-    if(a>lim)triggerSpill(tilt.cur>0?1:-1);
+    if(a<8)return;
+    /* it spills only when the pooled surface (plus a little slosh) reaches the rim at the low wall, 38 from centre */
+    if(poolY(lastLevel,a)-Math.tan(a*Math.PI/180)*38<24)triggerSpill(tilt.cur>0?1:-1);
   }
-  function spillDrops(dir){
+  function spillDrops(dir,level){
     if(!Element.prototype.animate)return;
-    var g=$('drops'), x0=60+dir*40, y0=8, n=16;
+    var g=$('drops'), x0=60+dir*40, y0=8, n=Math.max(5,Math.min(16,Math.round(4+level/22)));
     for(var i=0;i<n;i++){(function(i){
       var c=document.createElementNS(SVGNS,'circle');
       c.setAttribute('cx',x0);c.setAttribute('cy',y0);c.setAttribute('r',3+Math.random()*3.5);
@@ -564,7 +591,7 @@ details.more[open] summary::after{transform:rotate(90deg)}
   function triggerSpill(dir){
     spill.draining=true;spill.armed=false;spill.until=Date.now()+4500;
     var level=lastLevel, liq=$('liquid');
-    spillDrops(dir);
+    spillDrops(dir,level);
     excite(3);
     liq.style.transitionDuration='0.9s';liq.style.transitionDelay='0s';
     liq.style.transform='translateY('+yFor(level*0.25)+'px)';
