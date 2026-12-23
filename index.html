@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <title>Halflife caffeine tracker</title>
-<meta name="claude:search" content="A caffeine tracker web app with four tabs: Now, Chart, History and Settings. You log coffees, teas and energy drinks, and an animated glass beaker fills to show how much caffeine is still in your body, using a half-life decay curve. It shows when you will be under your sleep threshold and the latest time for another cup before bed. Styled like an iPhone app with a segmented control and grouped lists, and the beaker liquid tilts with the phone's motion sensor, can spill over the rim if tilted too far, then refills.">
+<meta name="claude:search" content="A caffeine tracker web app with four tabs: Now, Chart, History and Settings. You log coffees, teas and Kopiko candies, and an animated glass beaker fills to show how much caffeine is still in your body, using a half-life decay curve. It shows when you will be under your sleep threshold and the latest time for another cup before bed. Styled like an iPhone app with a segmented control and grouped lists, and the beaker liquid tilts with the phone's motion sensor, can spill over the rim if tilted too far, then refills.">
 <style>
 /* Layout idea: iOS-style large title, a sticky segmented control with four tabs, and inset grouped lists inside each tab. */
 :root{
@@ -337,7 +337,7 @@ details.more[open] summary::after{transform:rotate(90deg)}
     {n:'Kopi O kosong',d:'kopitiam cup',mg:100},
     {n:'Espresso',d:'1 shot',mg:63},
     {n:'Black tea',d:'1 cup',mg:47},
-    {n:'Energy drink',d:'250 ml',mg:80}
+    {n:'Kopiko',d:'1 candy',mg:25}
   ];
   var TABS=['now','chart','history','sleep'];
   var DEF={hl:5,bed:'23:00',thr:50,lim:400,tilt:false};
