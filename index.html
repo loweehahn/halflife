@@ -90,8 +90,11 @@ output{font-weight:600}
 .btn.danger{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}
 .btn:active,.link:active{opacity:.6}
 .link{appearance:none;background:none;border:0;color:var(--accent);font:500 16px var(--font);min-height:44px;min-width:44px;padding:0 8px;cursor:pointer}
-input[type=text],input[type=number],input[type=time],input[type=datetime-local],select{font:400 17px var(--font);color:var(--ink);background:var(--fill);border:0;border-radius:10px;min-height:44px;padding:0 12px;min-width:0;width:100%}
+input[type=text],input[type=number],input[type=time],input[type=date],input[type=datetime-local],select{font:400 17px var(--font);color:var(--ink);background:var(--fill);border:0;border-radius:10px;min-height:44px;padding:0 12px;min-width:0;width:100%}
 .row-item input[type=time],.row-item input[type=number]{width:auto;max-width:130px;text-align:right}
+.when-row{flex-wrap:wrap}
+.when-row .rv{flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
+.row-item input[type=date]{width:auto;max-width:180px}
 input[type=range]{width:100%;accent-color:var(--accent);min-height:32px}
 .field{display:flex;flex-direction:column;gap:4px;min-width:0}
 .field label{font-size:13px;color:var(--muted)}
@@ -182,6 +185,11 @@ details.more[open] summary::after{transform:rotate(90deg)}
   .now-num{font-size:54px}
   .beaker{width:108px}
   .edit-grid{grid-template-columns:minmax(0,1fr)}
+  .when-row{column-gap:8px;row-gap:8px;padding-bottom:10px}
+  .when-row label{flex:1 1 60%}
+  .when-row .rv{display:contents}
+  .when-row input[type=date],.when-row input[type=time]{order:2;flex:1 1 40%;width:0;max-width:none}
+  .when-row #when-now{order:1}
 }
 @media (prefers-reduced-motion:reduce){.liquid-g{transition:none}}
 @media (prefers-reduced-motion:no-preference){
@@ -256,9 +264,9 @@ details.more[open] summary::after{transform:rotate(90deg)}
 
       <h2 class="group-h">Log a drink</h2>
       <div class="card">
-        <div class="row-item">
-          <label for="when">Time<small>Now, unless you change it</small></label>
-          <span class="rv"><input type="time" id="when"><button class="btn" type="button" id="when-now">Now</button></span>
+        <div class="row-item when-row">
+          <label for="when">When<small>Now, unless you change it</small></label>
+          <span class="rv"><input type="date" id="when-date" aria-label="Date"><input type="time" id="when"><button class="btn" type="button" id="when-now">Now</button></span>
         </div>
         <div class="presets" id="presets" style="border-top:.5px solid var(--line)"></div>
         <details class="more">
@@ -299,7 +307,7 @@ details.more[open] summary::after{transform:rotate(90deg)}
 
       <h2 class="group-h">Recent drinks</h2>
       <div class="card"><ul class="log" id="log"></ul></div>
-      <p class="foot">Showing the last 48 hours. Tap a drink to change its type, caffeine or time. Swipe left to delete it.</p>
+      <p class="foot">Showing the last 7 days. Tap a drink to change its type, caffeine or time. Swipe left to delete it.</p>
     </section>
 
     <!-- SETTINGS -->
@@ -698,11 +706,11 @@ details.more[open] summary::after{transform:rotate(90deg)}
     $('total-note').textContent=tot>lim?'Over your daily limit by '+Math.round(tot-lim)+' mg.':(Math.round(lim-tot)+' mg left before your limit.');  }
 
   function drawLog(now){
-    var cut=now-48*HOUR;
+    var cut=now-7*24*HOUR;
     var list=state.entries.filter(function(e){return e.t>cut}).sort(function(a,b){return b.t-a.t});
     var ul=$('log');
     openLi=null;drag=null;
-    if(!list.length){ul.innerHTML='<li class="empty">Nothing logged in the last 48 hours. Go to the Now tab and tap a drink to add one.</li>';return}
+    if(!list.length){ul.innerHTML='<li class="empty">Nothing logged in the last 7 days. Go to the Now tab and tap a drink to add one.</li>';return}
     ul.innerHTML=list.map(function(e){
       var d=new Date(e.t), id=esc(e.id), lbl=esc(e.name)+' at '+hm(d);
       if(e.id===editingId)return editRow(e);
@@ -914,20 +922,32 @@ details.more[open] summary::after{transform:rotate(90deg)}
   function uid(){return 'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
   /* iPhone Safari draws an empty time field as a blank grey pill, so the field always shows a time:
      the current time, kept up to date until the user picks their own. */
-  var whenTouched=false;
-  function syncWhen(){if(!whenTouched)$('when').value=hm(new Date())}
-  function resetWhen(){whenTouched=false;syncWhen()}
+  var whenTouched=false, dateTouched=false;
+  function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+  function daysAgo(n){var d=new Date();d.setDate(d.getDate()-n);return d}
+  function syncWhen(){
+    var now=new Date(), el=$('when-date');
+    if(!whenTouched)$('when').value=hm(now);
+    el.min=ymd(daysAgo(6));el.max=ymd(now);
+    /* a time later than now, with no date picked, means yesterday */
+    if(!dateTouched)el.value=ymd(daysAgo($('when').value>hm(now)?1:0));
+  }
+  function resetWhen(){whenTouched=false;dateTouched=false;$('when').setCustomValidity('');syncWhen()}
+  /* returns null, and says why, if the picked date and time cannot be logged */
   function pickTime(){
-    var v=$('when').value, now=Date.now();
-    if(!whenTouched||!v)return now;
-    var p=v.split(':'), d=new Date(now);
-    d.setHours(+p[0],+p[1],0,0);
-    var t=d.getTime();
-    if(t>now+60000)t-=24*HOUR;
-    return t;
+    syncWhen();
+    var now=Date.now(), el=$('when');
+    if(!whenTouched&&!dateTouched)return now;
+    var t=new Date($('when-date').value+'T'+el.value).getTime(), msg='';
+    if(t>now+60000)msg='That time has not happened yet.';
+    else if($('when-date').value<$('when-date').min)msg='Drinks can only be logged for the last 7 days.';
+    if(!msg)return t;
+    el.setCustomValidity(msg);el.reportValidity();$('live').textContent=msg;
+    return null;
   }
   function add(name,mg){
     var t=pickTime();
+    if(t===null)return false;
     state.entries.push({id:uid(),t:t,mg:mg,name:name});
     editingId=null;
     var br=$('beaker').getBoundingClientRect(), off=br.top<0||br.bottom>(window.innerHeight||800);
@@ -937,6 +957,7 @@ details.more[open] summary::after{transform:rotate(90deg)}
     setTimeout(function(){pour(mg)},off?500:0);
     $('live').textContent='Logged '+name+', '+mg+' milligrams, at '+hm(new Date(t));
     resetWhen();
+    return true;
   }
 
   function init(){
@@ -980,11 +1001,12 @@ details.more[open] summary::after{transform:rotate(90deg)}
       e.preventDefault();
       var mg=Math.round(+$('c-mg').value);
       if(!(mg>0)){$('c-mg').focus();$('live').textContent='Enter the caffeine amount in milligrams.';return}
-      add(clean($('c-name').value)||'Custom drink',mg);
+      if(!add(clean($('c-name').value)||'Custom drink',mg))return;
       $('c-name').value='';$('c-mg').value='';
     });
-    $('when').addEventListener('input',function(){whenTouched=true});
-    $('when').addEventListener('change',function(){whenTouched=!!$('when').value;if(!whenTouched)syncWhen()});
+    $('when').addEventListener('input',function(){whenTouched=true;this.setCustomValidity('');syncWhen()});
+    $('when').addEventListener('change',function(){whenTouched=!!this.value;syncWhen()});
+    $('when-date').addEventListener('change',function(){dateTouched=!!this.value;$('when').setCustomValidity('');syncWhen()});
     $('when-now').addEventListener('click',resetWhen);
     initSwipe();
     syncWhen();
