@@ -1092,8 +1092,10 @@ details.more[open] summary::after{transform:rotate(90deg)}
         tiltHint();
         tiltStart();
         $('tilt-hint').addEventListener('click',function(){tiltStart()});
-        document.addEventListener('click',function ask(){
+        document.addEventListener('click',function ask(e){
           if(tilt.on||tilt.denied){document.removeEventListener('click',ask);return}
+          /* not on a field: the alert would open over its picker and leave the field stuck */
+          if(e.target.closest&&e.target.closest('input,select,textarea,label'))return;
           tiltStart();
         });
       }else tiltStart();
