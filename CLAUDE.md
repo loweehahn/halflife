@@ -5,10 +5,15 @@ Live at https://loweehahn.github.io/halflife/ (GitHub Pages, served from `main`)
 
 ## Stack
 
-- One hand-written `index.html` holding the CSS, markup and JavaScript. No framework,
-  no dependencies, no build step, no tests.
-- JavaScript is ES5 style inside a single IIFE (`var`, `function`, string-built HTML).
-  Keep to that style. Always pass user text through `esc()`.
+- Hand-written `index.html` (markup), `css/styles.css` and plain scripts in `js/`.
+  No framework, no dependencies, no build step, no tests.
+- JavaScript is ES5 style (`var`, `function`, string-built HTML). Keep to that style.
+  Always pass user text through `esc()`.
+- The scripts are not modules: they share one global scope and load in this order, so
+  code that runs at load time may only use files before it:
+  `core.js` (constants, helpers, storage, caffeine model), `beaker.js`, `tilt.js`,
+  `history.js` (history list, swipe, edit), `chart.js`, `app.js` (render, tabs, logging,
+  `init`).
 - Other files: `manifest.webmanifest`, icons and logos, `brand.html` (brand guide).
   There is no service worker.
 - The `<script type="module">` at the end of `index.html` is a minified helper that keeps
